@@ -21,16 +21,18 @@ if os.environ.get("DF_WITH"):   # another add-on to run beside ours, given as na
         return _connect(self, addr)
     socket.socket.connect = connect
 import aqt, aqt.profiles
+aqt.AnkiApp.KEY = os.environ["ANKI_SINGLE_INSTANCE_KEY"]   # versions before 25.07 do not read the variable, and would talk to an Anki that is already open
 aqt.profiles.ProfileManager.setDefaultLang = lambda self, idx=0: self.setLang("en")
 import aqt.webview
 js_log = []
-import aqt.update; aqt.update.prompt_to_update = lambda *a, **k: None   # no update dialog during a test
+import aqt.update; aqt.update.prompt_to_update = aqt.update.check_for_update = lambda *a, **k: None   # no update dialog or message during a test
 _orig = aqt.webview.AnkiWebPage.javaScriptConsoleMessage
 def _msg(self, level, msg, line, src): js_log.append(f"{msg} ({src}:{line})"); return _orig(self, level, msg, line, src)
 aqt.webview.AnkiWebPage.javaScriptConsoleMessage = _msg
 import aqt.main; aqt.main.AnkiQt.onAppMsg = lambda self, buf: print("ignored open request:", buf)   # macOS can hand our own arguments to the app as files to open
 app = aqt._run(argv=["anki", "-b", base, "-p", "User 1"], exec=False)
-from PyQt6.QtTest import QTest
+try: from PyQt6.QtTest import QTest
+except ImportError: from PyQt5.QtTest import QTest   # the last Anki builds on Qt 5
 mw = aqt.mw
 import faulthandler, threading, traceback
 faulthandler.dump_traceback_later(100, exit=True, file=sys.__stderr__)          # a stuck dialog must not hang the run
@@ -65,5 +67,6 @@ def answer(ease=3, secs=7):
     r.card.timer_started = time.time() - secs; r._showAnswer(); until(lambda: r.state == "answer", 5, "answer"); r._answerCard(ease)
     until(lambda: col.db.scalar("select count() from revlog") == before + 1, 5, "revlog"); pump(.12)
 def finish():
-    bad = [x for x in js_log if "Deckfishing" in x or "deckfishing" in x]; print("\n".join(bad)); check(not bad, "no script errors")
+    bad = [x for x in js_log if ("Deckfishing" in x or "deckfishing" in x) and "Program Info Log: WARNING" not in x]   # old graphics drivers remark on unused shader outputs
+    print("\n".join(bad)); check(not bad, "no script errors")
     print(f"{passed} checks passed"); os._exit(0)

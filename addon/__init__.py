@@ -309,6 +309,7 @@ class ReviewScene(QObject):
         self.web.customContextMenuRequested.connect(self.menu)
         self.web.set_open_links_externally(False)   # otherwise Anki refuses to load an add-on page here
         self.web.loadFinished.connect(lambda *_: self.no_keys())
+        mw.app.focusChanged.connect(self.give_back)
         self.load()
         for w in (host, mw.web, mw.bottomWeb):
             w.installEventFilter(self)
@@ -319,6 +320,12 @@ class ReviewScene(QObject):
         """The view inside the web view would take the keyboard from the cards at the first click. Every load can bring a new one."""
         if self.web.focusProxy():
             self.web.focusProxy().setFocusPolicy(Qt.FocusPolicy.NoFocus)
+
+    @safe
+    def give_back(self, _old, new) -> None:
+        """Qt 5 ignores the policy above and takes the keyboard on a click anyway, so hand it back to the cards."""
+        if new is not None and (new is self.web or self.web.isAncestorOf(new)):
+            mw.web.setFocus()
 
     def load(self) -> None:
         self.motion = options()["motion"]

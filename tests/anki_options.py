@@ -16,12 +16,12 @@ check(w.width() == 400 and w.pos().y() < mw.height() / 3 and w.pos().x() > mw.wi
 state = lambda: A.scene.state()
 from aqt import gui_hooks as hooks
 check(state()["sound"] and not state()["talking"], "sound beside the cards is on"); A.on_talk(True); check(state()["talking"], "it knows when a card speaks"); answer(); check(not state()["talking"], "and when it stops")
-from PyQt6.QtGui import QShortcut
+from aqt.qt import QShortcut
 press = lambda: next(k for k in mw.findChildren(QShortcut) if k.key().toString() == "Shift+F").activated.emit()
 press(); pump(.2); check(not w.isVisible() and not A.options()["review_scene"], "the shortcut hides the scene"); press(); pump(.2); check(w.isVisible(), "and brings it back")
 A.set_options({"motion": "calm"}); until(lambda: js(A.scene.web, "!!(window.DF && DF.calm)"), 8, "calm"); check(True, "calm motion reaches the review box"); A.set_options({"motion": "auto"})
 # decks without the scene. Mix has two cards of its own and two in a subdeck; Cram is a filtered deck with the ones of the subdeck
-from PyQt6.QtCore import QPoint, Qt as Q; from PyQt6.QtWidgets import QApplication, QMenu
+from aqt.qt import QApplication, QMenu, QPoint, Qt as Q
 def cards_in(name, n):
     did = col.decks.id(name)
     for i in range(n): note = col.new_note(m); note["Front"] = f"{name} {i}"; note["Back"] = "back"; col.add_note(note, did)
@@ -51,7 +51,8 @@ pop = right_click(); pop.actions()[0].trigger(); pop.close(); pump(.3); check(A.
 A.set_options({"hide_decks": []}); pop = right_click(); next(a for a in pop.actions() if a.text() == "Settings...").trigger(); pop.close(); until(lambda: mw.state == "deckBrowser" and js(mw.web, "!!document.querySelector('.cfg-chips')"), 15, "settings from the menu"); pump(.6); shot("settings-from-menu"); check(js(mw.web, "document.querySelector('.cfg-tray [aria-selected=true]').dataset.t") == "cards", "the menu opens the settings")
 # the names of the decks travel only when the home screen asks, and a deleted deck drops out
 got = lag("decks"); check([sub, "Mix::Sub & <b>bold</b>"] in got["res"]["list"] and cram not in [d[0] for d in got["res"]["list"]] and "Cram" not in json.dumps(A.S.view()) and "Mixed drinks" not in json.dumps(A.S.view()), "deck names, only when asked for")
-js(A.scene.web, "window.__r = null, pycmd('deckfish:' + JSON.stringify({ a: 'decks', p: {} }), (r) => { window.__r = JSON.stringify(r) }), 1"); pump(.5); check("Mixed" not in str(js(A.scene.web, "window.__r")), "not for a page beside the cards")
+w.show(); pump(.3)   # newer Anki lets a hidden page sleep, and a sleeping page answers nothing until it shows again
+js(A.scene.web, "window.__r = null, pycmd('deckfish:' + JSON.stringify({ a: 'decks', p: {} }), (r) => { window.__r = JSON.stringify(r) }), 1"); pump(.5); check("Mixed" not in str(js(A.scene.web, "window.__r")), "not for a page beside the cards"); w.hide()
 A.set_options({"hide_decks": [far, mix]}); col.decks.remove([far]); lag("decks"); check(A.options()["hide_decks"] == [mix], "a deleted deck drops out"); A.set_options({"hide_decks": []})
 # saves: a copy, a daily backup, starting over
 import aqt.utils, aqt.qt

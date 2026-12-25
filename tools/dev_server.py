@@ -113,7 +113,7 @@ class H(http.server.SimpleHTTPRequestHandler):
                 if p.get("gen"): f["gen"] = 1
                 G.s["cooler"].insert(0, f)
             elif a == "dev_tide":   # {"lv": 3, "more": 4} = level 3 and four cards into it. {"lv": 0, "cards": 12} = not in yet
-                t, lv, at = G.s["today"], p.get("lv", 1), E.TIDE["at"]
+                t, lv = G.s["today"], p.get("lv", 1); at = G._levels(t)
                 t["cards"] = p.get("cards", 60) if not lv else 60 + at[lv - 1] + p.get("more", 0); t["tide"] = lv; t["tide0"] = 60 if lv else None
             elif a == "more": pass   # Anki opens its own window here
             elif a == "dev_boss": G.s["boss"] = {"sp": "leech", "p": 100, "need": E.BOSS_PULL}
