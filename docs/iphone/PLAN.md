@@ -1,19 +1,23 @@
 # iPhone focus app: the plan
 
-Status: proposal, 2026-12-25.
+Status: proposal, 2026-12-25, changed the same day by the owner: no face-down flip.
 Nothing is built.
 It merges [business.md](business.md), [design.md](design.md) and [tech.md](tech.md), which hold the sources and the uncertain points.
+Where design.md speaks of laying the phone face down, this plan replaces it.
 
 ## The idea
 
-Put your phone face down, do your thing, and turn it over to see what you caught.
-The phone itself is the card you flip.
+Start a session, and the otter fishes while you work.
+You choose how, and can switch at any time:
 
-1. Hold to cast, then lay the phone face down.
-   The screen goes black.
-2. When the time is up, the phone thumps like a bite, heavier for a rarer fish.
-3. Turn it over to reveal the catch.
-4. Each fish remembers what you were working on, so the lagoon becomes a record of real work.
+- **On your desk:** the otter fishes on your screen, dimmed and slow to save battery, like the small box beside the cards in Anki.
+  Fish go quietly into the cooler.
+- **Phone locked:** the otter and the time left sit on the lock screen, and in the Dynamic Island on phones that have it.
+  This uses almost no battery.
+
+Both earn the same.
+When the time is up you flip your catches, as in the Anki game.
+Each fish remembers what you were working on, so the lagoon becomes a record of real work.
 
 First audience: university students with an iPhone beside their laptop.
 It is its own app, not a companion to the Anki game.
@@ -23,7 +27,8 @@ It is its own app, not a companion to the Anki game.
 - At least eight fish-themed focus timers exist and none shows more than 5 US ratings.
 - Focustown, low-poly and made by two people, is estimated at about $50K a month, so the style can sell.
 - "Cozy fishing timer" is therefore not enough.
-  Our two real differences are the face-down flip and the depth of the game.
+  Our real differences are the look, the depth of the game, and fish that remember your work.
+  None of these is proven to win people over, which is what step 0 tests.
 - The case for not building is strong, so cheap tests come first and can stop the project.
 
 ## Where the reports disagreed, and what I chose
@@ -35,10 +40,8 @@ It is its own app, not a companion to the Anki game.
 | Blocking other apps | Optional, free, and never needed for launch | Apple must approve it and does not allow charging for it. |
 | Someone locks the phone | Counts in full | Apple gives no reliable way to tell locking from leaving, so we trust people. |
 
-The weak point is locking.
-The thump and the black screen work only while the app is open.
-A locked phone gets an ordinary alert, and many people lock by habit.
-Test 1 has to answer this.
+What the lock screen cannot do: it shows a still picture and a countdown, not the moving scene, and it cannot show live catches without a server.
+The catches wait in the cooler instead.
 
 ## Rules
 
@@ -62,16 +65,22 @@ Test 1 has to answer this.
 | Step | What | Go on if |
 |---|---|---|
 | 0. Clips | Post about 20 short clips of the current game over three weeks | At least two pass 50,000 views and people ask for the app. Stop and rethink if none passes 5,000. |
-| 1. The flip | A tiny app: cast, face down, thump, flip. Also measures battery, heat and locking on a real phone. 5 to 8 students. | Turning it over feels great, the phone stays cool, and locking does not spoil it |
+| 1. On a real phone | A tiny app: cast, the otter fishing on screen or on the lock screen, then the flip. 5 to 8 students. Measures battery and heat over 60 minutes at different speeds. | The battery use is acceptable, the phone stays cool, the screen does not distract, and people like the reveal |
 | 2. A week | One water, about 20 fish, 12 students for seven days | At least 7 use it on four or more days. Rethink if fewer than 4 do. |
 | 3. Version one | All six waters, mutants, lagoon, journal, shop, Live Activity, one widget, Plus | TestFlight week holds up |
 | 4. Launch | Study creators and our own clips first, no paid ads | |
 
 Steps 0 and 1 can run at the same time.
 
+## Name
+
+The owner prefers Focus Fishing.
+An app called FocusFishing is already on the US App Store in the same category (since October 2025), so using it as the main name invites confusion and a possible refusal or complaint.
+Suggestion: a name of our own with Focus Fishing as the line under it, for example "Otter Dock: Focus Fishing".
+No trademark check has been done.
+
 ## Decisions for the owner
 
-1. Is the face-down flip the heart of the app?
+1. The name in front of "Focus Fishing".
 2. Post the clips, and from which account?
 3. A real iPhone and an Apple developer account for step 1.
-4. The name. Let It Bite is the favourite; it has had a quick web search, not a trademark check.
