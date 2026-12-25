@@ -98,6 +98,10 @@ A.S.sync_start(); A.S.sync_end(); check(g()["today"]["cards"] == cards + 1, "the
 # high tide
 col.db.execute("update cards set queue=-1"); col.sched.reset() if hasattr(col.sched, "reset") else None
 r = A.S.act("sync", {}); check(r["state"]["today"]["chest"] == 1, "chest washes up when nothing is due")
+check(g()["today"]["tide"] >= 1, "and the tide comes in"); check(0 < A.S.view()["dayEnds"] - time.time() <= 86400, "the page knows when the day ends")
+from aqt.customstudy import CustomStudy
+find = lambda: next((w for w in app.topLevelWidgets() if isinstance(w, CustomStudy) and w.isVisible()), None)
+A.S.act("more", {}); until(find, 8, "custom study window"); find().reject(); check(True, "Keep fishing opens Anki's custom study")
 caught = g()["stats"]["caught"]; A.S.close(); A.S.open(); check(g()["stats"]["caught"] == caught, "save survives closing the profile")
 bad = [x for x in js_log if "Deckfishing" in x or "deckfishing" in x]; print("\n".join(bad)); check(not bad, "no script errors")
 print(f"{passed} checks passed"); os._exit(0)

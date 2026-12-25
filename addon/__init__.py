@@ -98,7 +98,7 @@ class Session:
             engine.save(self.path, self.game.s, sure)
 
     def view(self) -> dict:
-        return {**self.game.view(time.time()), **F.view()}
+        return {**self.game.view(time.time()), "dayEnds": int(mw.col.sched.day_cutoff), **F.view()}
 
     @safe
     def feed(self) -> list[dict]:
@@ -189,7 +189,7 @@ class Session:
     def more(self) -> None:
         """Anki's own window for studying past today's limits, for the deck that was used last."""
         from aqt.customstudy import CustomStudy
-        CustomStudy.fetch_data_and_show(mw, mw.col.decks.get_current_id())
+        CustomStudy.fetch_data_and_show(mw)
 
     @safe
     def finished(self) -> None:

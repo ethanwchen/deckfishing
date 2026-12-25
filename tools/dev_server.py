@@ -67,7 +67,7 @@ def pretend(joined):
     global FR, FAKE
     FAKE = Fake(); FR = F.Friends(FriendsHost(), F.call if os.environ.get("FRIENDS") else FAKE.call)
     if joined: FR.act("fr_join", {"name": "You"}); FR.host.go()
-def view(): return {**G.view(time.time()), **FR.view()}
+def view(): return {**G.view(time.time()), "dayEnds": int(time.time() // 86400 + 1) * 86400, **FR.view()}
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
     def translate_path(self, p):
