@@ -94,7 +94,7 @@
     #endif
       gl_Position = projectionMatrix * v; }`;
   const FRAG = `
-    varying vec2 vUv; varying vec3 vW; varying vec3 vC; varying float vF; uniform vec3 uFog; uniform vec2 uFogR; uniform sampler2D uMap; uniform float uOpacity; uniform float uNoFog, uWet; uniform vec4 uFlat; ${COMMON}
+    varying vec2 vUv; varying vec3 vW; varying vec3 vC; varying float vF; uniform vec3 uFog; uniform vec2 uFogR; uniform sampler2D uMap; uniform float uOpacity; uniform float uNoFog, uWet, uRise; uniform vec4 uFlat; ${COMMON}
     #ifdef GROUND
     ${BAND}
     #endif
@@ -120,6 +120,8 @@
       vec4 t = texture2D(uMap, vUv); if (t.a < .5) discard; c *= t.rgb;
     #ifdef MUT
       c = mutant(c, 1. - step(.9, t.a), own);
+    #else
+      own = (1. - step(.9, t.a)) * .85;
     #endif
     #endif
       vec3 g = mix(mix(grade(c), c, own), uFlat.rgb, uFlat.a); float lit = uLit;
@@ -132,7 +134,7 @@
     #else
       float f = vF;
     #endif
-      if (vW.y < .02) f = max(f, uWet);
+      if (vW.y < uRise + .02) f = max(f, uWet);
       gl_FragColor = vec4(mix(g, uFog, f * (1. - uNoFog)), uOpacity); }`;
 
   // ---- builds one mesh out of many shapes, with a flat color baked into every face
@@ -185,14 +187,14 @@
     const review = mode === "review", portrait = mode === "portrait";
     const R = new T.WebGLRenderer({ canvas, antialias: false, alpha: true, preserveDrawingBuffer: portrait, powerPreference: "low-power" }); R.outputColorSpace = T.LinearSRGBColorSpace; R.setPixelRatio(1);
     const scene = new T.Scene(), cam = new T.PerspectiveCamera(47.2, 2, .1, 140), uv3 = (a = 0, b = 0, c = 0) => ({ value: new T.Vector3(a, b, c) });
-    const U = { uTime: { value: 0 }, uLamp: { value: new T.Vector4(0, 0, 0, 0) }, airFog: uv3(), airR: { value: new T.Vector2(24, 74) }, seaFog: uv3(), seaR: { value: new T.Vector2(14.2, 25) },
+    const U = { uTime: { value: 0 }, uLamp: { value: new T.Vector4(0, 0, 0, 0) }, uRise: { value: 0 }, airFog: uv3(), airR: { value: new T.Vector2(24, 74) }, seaFog: uv3(), seaR: { value: new T.Vector2(14.2, 25) },
       airMul: uv3(1, 1, 1), airLo: uv3(), airHi: uv3(1, 1, 1), airK: { value: 0 }, seaMul: uv3(1, 1, 1), seaLo: uv3(), seaHi: uv3(1, 1, 1), seaK: { value: 0 } };
 
     /* o: map, sea (under water colors), glow (ignores the time of day), nofog, swim, sway, ground, lamp, lit, opacity */
     function mat(color, o = {}) {
       const d = {}, s = o.sea ? "sea" : "air"; if (o.map) d.MAP = 1; if (o.swim) d.SWIM = 1; if (o.sway) d.SWAY = 1; if (o.painted) d.PAINTED = 1; if (o.ground) d.GROUND = 1; if (o.lamp) d.LAMP = 1; if (o.bend) d.BEND = 1; if (o.mut) d.MUT = 1; const clear = o.opacity != null && o.opacity < 1;
       return new T.ShaderMaterial({ defines: d, vertexShader: VERT, fragmentShader: FRAG, side: T.DoubleSide, transparent: clear, depthWrite: !clear,
-        uniforms: { uTime: U.uTime, uLamp: U.uLamp, uMul: U[s + "Mul"], uLo: U[s + "Lo"], uHi: U[s + "Hi"], uMapK: U[s + "K"], uFog: U[s + "Fog"], uFogR: U[s + "R"], uPop: { value: o.glow ? 1 : o.pop || 0 }, uLit: { value: o.lit || 0 }, uNoFog: { value: o.nofog ? 1 : 0 }, uWet: { value: o.wet || 0 }, uFlat: { value: new T.Vector4(...(o.flat ? rgb(hexOf(o.flat)) : ZERO), o.flat ? 1 : 0) },
+        uniforms: { uTime: U.uTime, uLamp: U.uLamp, uMul: U[s + "Mul"], uLo: U[s + "Lo"], uHi: U[s + "Hi"], uMapK: U[s + "K"], uFog: U[s + "Fog"], uFogR: U[s + "R"], uPop: { value: o.glow ? 1 : o.pop || 0 }, uLit: { value: o.lit || 0 }, uNoFog: { value: o.nofog ? 1 : 0 }, uWet: { value: o.wet || 0 }, uRise: U.uRise, uFlat: { value: new T.Vector4(...(o.flat ? rgb(hexOf(o.flat)) : ZERO), o.flat ? 1 : 0) },
           uColor: { value: vec(color) }, uMap: { value: o.map || null }, uUv: { value: new T.Vector4(o.rx || 1, o.ry || 1, 0, 0) }, uOpacity: { value: o.opacity == null ? 1 : o.opacity }, uPhase: { value: 0 }, uAmp: { value: 1 }, uSoft: { value: 0 }, uPace: { value: 1 }, uAxis: { value: 0 }, uGait: { value: new T.Vector4(0, 0, 0, 1) }, uSway: { value: o.sway || 0 }, uBend: uv3(), uLen: { value: o.bend || 1 }, ...(o.mut ? { uX: { value: DF.MUTID[o.mut] }, uMt: { value: 0 }, uJ: { value: new T.Vector4() }, uLook: uv3(0, 0, 1), uShine: uv3(-.3, .35, .9), uIris: uv3(), uLid: uv3() } : {}) } });
     }
     const mats = new Map(), M = (color, o) => { const { map, ...rest } = o || {}, k = color + JSON.stringify(rest) + (map ? map.uuid : ""); if (!mats.has(k)) mats.set(k, mat(color, o)); return mats.get(k); };
@@ -205,7 +207,7 @@
     function sprite(map, w, h, o = {}) { const m = add(o.to || scene, new T.PlaneGeometry(w, h), mat("#ffffff", { map, glow: 1, nofog: 1, ...o })); m.renderOrder = o.order || 5; return m; }
 
     // ---- decor for the seabed
-    const DECOR = makeDecor({ mat, M, add, put, TX });
+    const DECOR = makeDecor({ mat, M, add, put, TX }); if (DF.moreDecor) Object.assign(DECOR, DF.moreDecor({ M, add, put, Build, G, night: () => U.uLamp.value.w }));
 
     // ---- fish: painted flat, then puffed up from the shape of the body
     const fishGeo = new Map();
@@ -216,7 +218,7 @@
         const s = DF.fishSkin(sp, genes); e = { geo: puff(s), tex: canvasTex(s.cv), ms: [], s }; e.geo.keep = true; fishGeo.set(k, e);
       }
       const m = new T.Mesh(e.geo, mat("#ffffff", { map: e.tex, swim: 1, pop: .5, ...(genes.x ? { mut: genes.x } : {}), ...o })); m.material.own = true; { const q = DF.gait(sp.body), u = m.material.uniforms; u.uSoft.value = q.soft; u.uPace.value = q.pace; u.uGait.value.set(q.swing, q.wing, q.fluke, q.wag); u.uAxis.value = e.s.axis || 0; } m.frustumCulled = false; e.ms.push(m);
-      if (genes.x) { m.x = genes.x; m.skin = e.s; m.mv = { go: 1, ph: 1 }; m.due = 0; if (e.s.ball) { m.material.uniforms.uIris.value.copy(vec(e.s.ball.iris)); m.material.uniforms.uLid.value.copy(vec(e.s.ball.lid)); } } return m;
+      if (!genes.x) m.aura = e.s.aura; if (genes.x) { m.x = genes.x; m.skin = e.s; m.mv = { go: 1, ph: 1 }; m.due = 0; if (e.s.ball) { m.material.uniforms.uIris.value.copy(vec(e.s.ball.iris)); m.material.uniforms.uLid.value.copy(vec(e.s.ball.lid)); } } return m;
     }
     const { mutant, motes } = makeMutants({ T, vec, scene, cam, review, portrait });
 
@@ -235,8 +237,8 @@
     const skyQ = new T.Mesh(new T.PlaneGeometry(2, 2), skyM); skyQ.frustumCulled = false; skyQ.renderOrder = -20; scene.add(skyQ);
 
     // the top of the water, lighter toward the horizon
-    const waterM = new T.ShaderMaterial({ uniforms: { uA: uv3(), uB: uv3(), uTime: U.uTime, uLamp: U.uLamp, uGlint: { value: new T.Vector4() }, uSpark: uv3() }, vertexShader: FLATV,
-      fragmentShader: `varying vec3 vW; uniform vec3 uA, uB, uSpark; uniform float uTime; uniform vec4 uLamp, uGlint; ${BAND}
+    const waterM = new T.ShaderMaterial({ uniforms: { uA: uv3(), uB: uv3(), uTime: U.uTime, uLamp: U.uLamp, uGlint: { value: new T.Vector4() }, uSpark: uv3(), uSwell: { value: 0 } }, vertexShader: FLATV,
+      fragmentShader: `varying vec3 vW; uniform vec3 uA, uB, uSpark; uniform float uTime, uSwell; uniform vec4 uLamp, uGlint; ${BAND}
       float rnd(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       void main() { float d = 12. - vW.z, f = floor(clamp(1.08 - 14. / (d + 1.), 0., 1.) * 6. + .5) / 6.; vec3 c = mix(uA, uB, f);
         // flat dashes in rows, the same size on screen near and far
@@ -244,14 +246,15 @@
         if (r > .8 && x < r * .8) c = mix(c, uB, .3);
         float w = abs(vW.x / d - uGlint.x), k = rnd(cell + floor(uTime * 1.4 + r * 7.) * .37); if (x < .3 + r * .5 && k > 1. - uGlint.z * clamp(1. - w / uGlint.y, 0., 1.) - uGlint.w) c = uSpark;
         float q = length((vW.xz - uLamp.xz) * vec2(1., .6)); if (uLamp.w > 0. && q < 4.) { float a = q < 2.4 ? .5 : .24; c = mix(c, vec3(.93, .66, .32), uLamp.w * (x < .7 && k > .35 ? a : a * .4)); }
+        if (uSwell > 0.) { float h = 1. / d - uSwell; if (h < 0. && h > -.011 && (h < -.004 || x < .8)) c = mix(c, uSpark, h < -.004 ? .55 : .85); } // the swell that brings a new tide level in
         gl_FragColor = vec4(c, 1.); }` });
-    add(scene, new T.PlaneGeometry(260, 110), waterM, 0, 0, -55, -Math.PI / 2);
+    const water = add(scene, new T.PlaneGeometry(260, 110), waterM, 0, 0, -55, -Math.PI / 2);
 
     // where the world is cut open: a foam line and a bright strip under it
-    const waveY = (x, t) => Math.sin(x * .9 + t * 1.3) * .045 + Math.sin(x * .37 - t * .8) * .05;
-    const edgeM = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, uFoam: uv3(), uGlow: uv3(), uPx: { value: .05 } }, vertexShader: FLATV,
-      fragmentShader: `varying vec3 vW; uniform float uTime, uPx; uniform vec3 uFoam, uGlow;
-      void main() { float x = vW.x, t = uTime, h = sin(x * .9 + t * 1.3) * .045 + sin(x * .37 - t * .8) * .05, d = floor((h - vW.y) / uPx); if (d < 0.) discard;
+    const waveY = (x, t) => U.uRise.value + Math.sin(x * .9 + t * 1.3) * .045 + Math.sin(x * .37 - t * .8) * .05;
+    const edgeM = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, uRise: U.uRise, uFoam: uv3(), uGlow: uv3(), uPx: { value: .05 } }, vertexShader: FLATV,
+      fragmentShader: `varying vec3 vW; uniform float uTime, uPx, uRise; uniform vec3 uFoam, uGlow;
+      void main() { float x = vW.x, t = uTime, h = sin(x * .9 + t * 1.3) * .045 + sin(x * .37 - t * .8) * .05, d = floor((h + uRise - vW.y) / uPx); if (d < 0.) discard;
         float s = sin(x * 1.7 + t * .55) + sin(x * 3.1 - t * .4) * .6 + sin(x * .6 + t * .2) * .7, foam = 2. + floor(clamp((s - .9) * 1.6, 0., 2.));
         if (d < foam) { gl_FragColor = vec4(uFoam, 1.); return; }
         float g = foam + floor(3.5 + sin(x * .8 - t * .5) * 1.2 + sin(x * 2.3 + t * .3) * .9); gl_FragColor = vec4(uGlow, d < g ? .6 : .24); if (d > g * 2.) discard; }` });
@@ -259,7 +262,7 @@
 
     // deep water behind everything below the line
     const deepM = new T.ShaderMaterial({ uniforms: { uA: uv3(), uB: uv3() }, vertexShader: FLATV, fragmentShader: `varying vec3 vW; uniform vec3 uA, uB; ${BAND} void main() { gl_FragColor = vec4(mix(uA, uB, band((-vW.y - 1.9) / 5.6, 3.)), 1.); }` });
-    add(scene, new T.PlaneGeometry(120, 34).translate(0, -17, 0), deepM, 0, -.02, -12);
+    const deep = add(scene, new T.PlaneGeometry(120, 34).translate(0, -17, 0), deepM, 0, -.02, -12);
 
     // the seabed: big soft dunes, flat color, fading out with distance
     const bedY = (x) => -5.6 + Math.sin(x * .5) * .16;
@@ -300,12 +303,13 @@
     const lampG = new T.Group(); lampG.position.set(.8, DY + 2.64, -2); { const b = new Build(); b.add(G.cyl(.02, .02, .2, 4), "deep", [0, -.08, 0]); b.add(G.cone(.24, .18, 6), "crimson", [0, -.24, 0]); b.add(G.cyl(.2, .22, .1, 6), "crimson", [0, -.74, 0]); for (const x of [-.17, .17]) b.add(G.box(.035, .44, .035), "maroon", [x, -.5, .06]); put(lampG, b, { lit: .5 }); } const flame = add(lampG, G.cyl(.15, .17, .38, 6), mat("yellow", { glow: 1, nofog: 1 }), 0, -.52, 0); dockG.add(lampG);
     const halo = add(lampG, new T.CircleGeometry(1.5, 20), mat("#f6b65a", { glow: 1, nofog: 1, opacity: .16 }), 0, -.5, -.05), halo2 = add(lampG, new T.CircleGeometry(.75, 16), mat("#f9cf7a", { glow: 1, nofog: 1, opacity: .22 }), 0, -.5, -.04); halo.renderOrder = halo2.renderOrder = 1;
     const cool = new T.Group(), lid = new T.Group(); { const b = new Build(.2); b.add(G.box(1.06, .6, .72), "sky", [0, .3, 0]); b.add(G.box(1.09, .11, .75), "cream", [0, .5, 0], ZERO, 1, { flat: true }); b.add(G.box(.3, .2, .03), "cream", [0, .24, .37], ZERO, 1, { flat: true }); put(cool, b, { lamp: 1 }); const c = new Build(.2); c.add(G.box(1.12, .16, .78), "crimson", [0, .08, .38]); c.add(G.box(.42, .08, .1), "cream", [0, .2, .38]); put(lid, c, { lamp: 1 }); lid.position.set(0, .6, -.38); cool.add(lid); cool.position.set(1.05, DY, -1.05); cool.rotation.y = .2; cool.scale.setScalar(1.18); dockG.add(cool); }
-    let ot = null, landAt = -9, getAt = -9, clock = 0, rodN = 0; // chars.js builds whoever sits here, rods.js what it holds
+    let ot = null, landAt = -9, getAt = -9, putAt = -9, clock = 0, rodN = 0, hatN = ""; // chars.js builds whoever sits here, rods.js what it holds, hats.js what it wears
     function setRod(n, drop) { if (n === rodN) return; rodN = n; ot.setRod(n); if (drop) getAt = clock; }
-    function setChar(id, drop) { if (ot && ot.id === id) return; if (ot) ot.free(); ot = DF.makeChar(id, api, rodN); ot.g.position.set(OX, DY, -.62); ot.g.scale.setScalar(1.06); dockG.add(ot.g); if (drop) landAt = clock; } setChar("otter");
+    function setHat(id, drop) { hatN = id || ""; if (ot.hat === hatN) return; ot.setHat(hatN); if (drop && hatN) putAt = clock; }
+    function setChar(id, drop) { if (ot && ot.id === id) return; if (ot) ot.free(); ot = DF.makeChar(id, api, rodN, hatN); ot.g.position.set(OX, DY, -.62); ot.g.scale.setScalar(1.06); dockG.add(ot.g); if (drop) landAt = clock; } setChar("otter");
 
     // ---- float and line
-    const bob = new T.Group(); { const b = new Build(); b.add(new T.SphereGeometry(.2, 9, 4, 0, TAU, 0, Math.PI / 2), "red", ZERO, ZERO, 1, { flat: true }); b.add(new T.SphereGeometry(.2, 9, 4, 0, TAU, Math.PI / 2, Math.PI / 2), "cream", ZERO, ZERO, 1, { flat: true }); b.add(G.box(.06, .2, .06), "deep", [0, .28, 0]); put(bob, b, { nofog: 1, pop: .5 }); } const ripple = add(bob, new T.PlaneGeometry(1.2, 1.2), mat("cream", { map: TX.ring, nofog: 1, glow: 1 }), 0, .03, 0, -Math.PI / 2); scene.add(bob);
+    const bob = new T.Group(); let float = null; function setBob(id) { id = id || ""; if (float && float.want === id) return; if (float) float.free(); float = DF.makeBob(id, api); float.want = id; bob.add(float.g); } setBob(""); const ripple = add(bob, new T.PlaneGeometry(1.2, 1.2), mat("cream", { map: TX.ring, nofog: 1, glow: 1 }), 0, .03, 0, -Math.PI / 2); scene.add(bob);
     const N = 24, lineG = new T.BufferGeometry(); lineG.setAttribute("position", new T.BufferAttribute(new Float32Array((N + 1) * 3), 3));
     /* dark against the bright sky, cream against the land and the water */
     const lineM = new T.ShaderMaterial({ uniforms: { uUp: uv3(), uDown: uv3(), uEye: { value: EYE } }, vertexShader: FLATV, fragmentShader: "varying vec3 vW; uniform vec3 uUp, uDown; uniform float uEye; void main() { gl_FragColor = vec4(vW.y > uEye + .04 ? uUp : uDown, 1.); }" }), line = new T.Line(lineG, lineM); line.frustumCulled = false; line.renderOrder = 6; scene.add(line);
@@ -315,6 +319,7 @@
     const nestG = new T.Group(), eggMs = []; { const b = new Build(); for (let j = 0; j < 2; j++) for (let i = 0; i < 11; i++) { const a = (i + j * .5) / 11 * TAU; b.add(G.box(.62, .15, .17), (i + j) % 3 ? "ochre" : "brown", [Math.cos(a) * (.82 - j * .06), .09 + j * .15, Math.sin(a) * (.56 - j * .04)], [.1, -a + 1.57 + (i % 2 ? .25 : -.2), (i % 2 ? .16 : -.12)]); } b.add(G.disc(.7, 10), "deep", [0, .1, 0], [-Math.PI / 2, 0, 0], [1, .7, 1], { flat: true }); put(nestG, b, { sea: 1, pop: .2 }); const eg = G.skin([[.01, -.28, .01], [.2, -.22, .2], [.29, -.04, .29], [.25, .17, .25], [.13, .33, .13], [.01, .38, .01]], 10); eg.setAttribute("uv", new T.Float32BufferAttribute(new Float32Array(eg.attributes.position.count * 2), 2)); eg.keep = true; for (let i = 0; i < 3; i++) { const e = add(nestG, eg, mat(["blush", "ice", "yellow"][i], { sea: 1, pop: .5 }), (i - 1) * .44, .38, i === 1 ? -.08 : .06); e.rotation.z = (1 - i) * .14; eggMs.push(e); } } scene.add(nestG);
 
     // ---- places and time
+    const tide = DF.tideWorld && DF.tideWorld({ api, U, L, BAND, FLATV, review, water, deep, edge, waterM, edgeM, moon, sun, bed, swarm, bedY, half: () => halfW, hour: () => hour, loc: () => loc });
     const SCENERY = makeScenery({ Build, G, put, add, mat, M, TX, swarm, scene, L, U });
     function place(l) { clear(land); clear(rocksG); ticks = []; SCENERY.land(l, land, ticks); SCENERY.bed(l, rocksG, ticks, bedY); }
     const mixv = (list, w) => { const o = new T.Vector3(); list.forEach((h, i) => { const c = rgb(h); o.x += c[0] * w[i]; o.y += c[1] * w[i]; o.z += c[2] * w[i]; }); return o; };
@@ -333,8 +338,15 @@
       waterM.uniforms.uSpark.value.copy(mixv(["#feefd6", "#ffd79a", "#e6e4c8"], w)); waterM.uniforms.uGlint.value.set(sx / 101, .1, up ? .5 * w[1] + .1 * w[0] : .55, .018 + .014 * w[0]);
       const cl = bot.clone().lerp(top, .35); cloudM.uniforms.uColor.value.copy(cl).lerp(mixv(["#fffaf0", "#ffdcb0", "#5f86a0"], w), .72 - .4 * w[2]); cloudM2.uniforms.uColor.value.copy(cl).lerp(mixv(["#fffaf0", "#e99a86", "#5f86a0"], w), .5 - .3 * w[2]);
       lineM.uniforms.uUp.value.copy(mixv(["#481f0f", "#481f0f", "#cfe0dc"], w)); if (loc === "trench") lineM.uniforms.uUp.value.copy(vec("#dfe9dc")); lineM.uniforms.uDown.value.copy(mixv(["#feefd6", "#feefd6", "#cfe0dc"], w));
-      const lamp = Math.min(1, w[2] + w[1] * .3 + (loc === "trench" ? .55 : 0)); L.lamp = lamp; halo.visible = halo2.visible = lamp > .05; flame.material.uniforms.uColor.value.copy(vec("#e8cf9a")).lerp(vec("#ffe08a"), lamp); for (const f of ticks) if (f.time) f.time(w);
+      const lamp = Math.min(1, w[2] + w[1] * .3 + (loc === "trench" ? .55 : 0)); L.lamp = lamp; burn(); for (const f of ticks) if (f.time) f.time(w); if (tide) tide.time(w, top, bot, sx, up);
     }
+
+    /* The lantern on the dock burns once the first card of the day is answered. Lighting it is a small flare. */
+    let lit = 1, litTo = 1, litAt = 0; function burn(t) {
+      let pop = 0; if (t != null && litAt) { if (litAt < 0) litAt = t; const u = t - litAt; lit = litTo ? clamp(u / .35, 0, 1) : 0; pop = litTo ? Math.sin(clamp(u / 1.5, 0, 1) * Math.PI) : 0; if (u > 1.5) litAt = 0; } const lamp = L.lamp || 0, k = Math.max(.01, lit);
+      flame.material.uniforms.uColor.value.copy(vec("#7d6650")).lerp(vec("#e8cf9a").lerp(vec("#ffe08a"), Math.max(lamp, pop)), lit); flame.scale.set(1 + pop * .5, lerp(.55, 1, lit) + pop * .35, 1 + pop * .5); halo.visible = halo2.visible = (lamp > .05 && lit > 0) || pop > .02; halo.scale.setScalar(k * (1 + pop * .7)); halo2.scale.setScalar(k * (1 + pop * .5));
+    }
+    function setLamp(on, show) { const v = on ? 1 : 0; if (v === litTo && !show) return; litTo = v; if (show) { lit = 0; litAt = -1; } else { lit = v; litAt = 0; burn(); } }
 
     // ---- size and camera
     let dockX = null;
@@ -354,20 +366,28 @@
     function at(fx_, fy, z, out) { ray.set(fx_ * 2 - 1, 1 - fy * 2, .5).unproject(cam).sub(cam.position); const k = (z - cam.position.z) / ray.z; return (out || new T.Vector3()).copy(cam.position).addScaledVector(ray, k); }
     function project(v) { pj.copy(v).project(cam); return [(pj.x + 1) / 2, (1 - pj.y) / 2]; }
 
-    let decor = []; const SPOT = { ship: [-.35, -3], coral: [-.2, -1.1], arch: [-.02, -3.2], cards: [.13, -.9], castle: [.32, -3.2], brain: [.47, -1.1], lamp: [.64, -2.6], grass: [.95, -2.2] };
-    function layDecor() { clear(decorG); decorTicks = []; for (const id of decor) { const g = new T.Group(), [fx_, z] = SPOT[id], x = fx_ * halfW; DECOR[id](g, decorTicks); g.position.set(x, bedY(x) + .04, z); g.scale.setScalar(.92 * Math.min(1, halfW / 9 + .1)); decorG.add(g); } }
+    /* Big pieces stand in a row at the back, small ones in front, each row spread evenly from the dock to the right edge. The newest win
+       when there are more than fit: ROOM() of them. Sorted by a fixed order, so things only move over when something new comes in. */
+    let decor = []; const WIDE = { whale: 5.6, dino: 4, lantern: 3.5, organ: 3.4, ship: 3.6, castle: 2.8, arch: 2.9, lighthouse: 2.4, throne: 3, observatory: 3, grass: 2.2, clock: 2.4, music: 2.4, skull: 2.7, telescope: 2.2, globe: 1.9, lamp: 2.6 }, ORDER = "ship lighthouse dino arch throne lantern castle organ observatory whale coral globe cards music brain skull clock telescope lamp grass".split(" "), ROOM = () => (halfW > 9 ? 10 : halfW > 7 ? 8 : 5);
+    function layDecor() {
+      clear(decorG); decorTicks = []; const list = decor.slice(-ROOM()), big = DF.BIGDECOR || new Set(), base = .9 * Math.min(1, halfW / 9 + .1), slim = halfW < 7; // in a small window the dock takes the left half
+      for (const [row, z, a, b, size] of [[list.filter((d) => big.has(d)), -5.2, slim ? -.04 : -.38, .97, 1], [list.filter((d) => !big.has(d)), -2.7, slim ? -.02 : -.33, .74, .84]]) {
+        row.sort((p, q) => ORDER.indexOf(p) - ORDER.indexOf(q)); const wide = halfW * (12 - z) / 12, from = a * wide, span = (b - a) * wide, sum = row.reduce((n, d) => n + (WIDE[d] || 2.3), 0) * base * size, k = size * clamp(span / sum, .74, 1), gap = (span - sum * k / size) / row.length; let x = from;
+        row.forEach((id, i) => { const g = new T.Group(), wd = (WIDE[id] || 2.3) * base * k, X = x + gap / 2 + wd / 2, Z = z - (row.length > 3 && i % 2 ? .95 : 0); x += wd + gap; DECOR[id](g, decorTicks); g.position.set(X, bedY(X) + .04, Z); g.scale.setScalar(base * k); decorG.add(g); });
+      }
+    }
 
     // ---- motion
     const tipW = new T.Vector3(), endW = new T.Vector3();
-    function pose(o, t) { clock = t; const u = (t - landAt) / .42; o.land = u >= 0 && u < 1 ? (1 - u * u) : u < 1.7 && u >= 1 ? Math.sin((u - 1) / .7 * Math.PI) * .07 : 0; const g = (t - getAt) / .5; o.get = g >= 0 && g < 1 ? 1 - g * g : 0; ot.pose(o, t); lid.rotation.x = -(o.lid || 0) * 1.1; }
-    function castLine(t, slack) { ot.tipWorld(tipW); endW.copy(bob.position); endW.y += .36; const p = lineG.attributes.position.array; for (let i = 0; i <= N; i++) { const k = i / N; p[i * 3] = lerp(tipW.x, endW.x, k); p[i * 3 + 1] = lerp(tipW.y, endW.y, k) - Math.sin(k * Math.PI) * slack * (.75 + .5 * k) + Math.sin(t * 1.4 + k * 5) * .02 * slack; p[i * 3 + 2] = lerp(tipW.z, endW.z, k); } lineG.attributes.position.needsUpdate = true; }
+    function pose(o, t) { clock = t; const u = (t - landAt) / .42; o.land = u >= 0 && u < 1 ? (1 - u * u) : u < 1.7 && u >= 1 ? Math.sin((u - 1) / .7 * Math.PI) * .07 : 0; const g = (t - getAt) / .5; o.get = g >= 0 && g < 1 ? 1 - g * g : 0; const h = (t - putAt) / .36; o.put = h >= 0 && h < 1 ? 1 - h * h : 0; ot.pose(o, t); lid.rotation.x = -(o.lid || 0) * 1.1; }
+    function castLine(t, slack) { ot.tipWorld(tipW); endW.copy(bob.position); endW.y += float.top; const p = lineG.attributes.position.array; for (let i = 0; i <= N; i++) { const k = i / N; p[i * 3] = lerp(tipW.x, endW.x, k); p[i * 3 + 1] = lerp(tipW.y, endW.y, k) - Math.sin(k * Math.PI) * slack * (.75 + .5 * k) + Math.sin(t * 1.4 + k * 5) * .02 * slack; p[i * 3 + 2] = lerp(tipW.z, endW.z, k); } lineG.attributes.position.needsUpdate = true; }
     function draw(t) {
-      U.uTime.value = t; for (const f of ticks) f(t); for (const f of decorTicks) f(t); U.uLamp.value.w = L.lamp * (.95 + Math.sin(t * 7) * .02 + Math.sin(t * 3.1) * .03); lampG.rotation.z = Math.sin(t * .9) * .05;
+      U.uTime.value = t; float.pose(t); for (const f of ticks) f(t); for (const f of decorTicks) f(t); if (tide) tide.tick(t); if (lit < 1 || litAt) burn(t); U.uLamp.value.w = L.lamp * lit * (.95 + Math.sin(t * 7) * .02 + Math.sin(t * 3.1) * .03); lampG.rotation.z = Math.sin(t * .9) * .05;
       for (let i = 0; i < clouds.length; i++) clouds[i].position.x = ((i * 41 + 20 + t * (.35 + i * .1)) % 164) - 82; for (const m of rays) m.position.x = m.fx * halfW * 1.35 + 1.5 + Math.sin(t * .16 + m.i * 1.7) * .7;
       const u = t * .45 % 1; ripple.scale.setScalar(.55 + u * .9); ripple.visible = u < .82; motes.flush(t); R.render(scene, cam);
     }
-    Object.defineProperties(this, { halfW: { get: () => halfW }, size: { get: () => [W, H] }, ot: { get: () => ot }, rod: { get: () => rodN } });
-    return Object.assign(this, api, { at, project, draw, resize, frame, setTime, pose, castLine, bob, ripple, swimG, fx, nestG, eggMs, chestG, chestLid, cool, setChar, setRod, dockG, bedY, waveY, swarm, L,
+    Object.defineProperties(this, { halfW: { get: () => halfW }, size: { get: () => [W, H] }, ot: { get: () => ot }, rod: { get: () => rodN }, rise: { get: () => U.uRise.value }, room: { get: ROOM }, hat: { get: () => hatN }, bobber: { get: () => float.want } });
+    return Object.assign(this, api, { at, project, draw, resize, frame, setTime, pose, castLine, bob, ripple, swimG, fx, nestG, eggMs, chestG, chestLid, cool, tide, setLamp, setChar, setRod, setHat, setBob, dockG, bedY, waveY, swarm, L,
       setLoc(l) { if (l === loc) return; loc = l; place(l); tuned = ""; setTime(hour); }, setDecor(list) { const k = list.join(); if (k === decor.join()) return; decor = list.filter((d) => DECOR[d]); layDecor(); } });
   }
   DF.World = World;
@@ -587,6 +607,10 @@
     const q = { j: new T.Vector4() }, v = new T.Vector3(), look = new T.Vector3(), qi = new T.Quaternion(), M = DF.MUT;
     /* m sits where a normal fish would be, `size` is its scale. big = world pixels per speck, 1 in the lagoon */
     function mutant(m, t, size, o = {}) {
+      if (!m.x) { // the fish of high tide leave light behind
+        const a = m.aura; if (!a || o.calm || o.quiet || (t < m.due && t > m.due - 9)) return; m.due = t + a.gap * (.6 + Math.random() * .8); m.updateMatrixWorld(); const p = a.p[Math.random() * a.p.length | 0], r = () => Math.random() - .5, b = o.big || 1;
+        motes.spawn(m.localToWorld(v.set(p[0] + r() * .06, p[1] + r() * .06, .08)), r() * (a.vx || 0), (a.vy || 0) * (.6 + Math.random() * .8), a.life * (.7 + Math.random() * .6), a.c, a.size * b, a.shape || 0, 0, a.d); return;
+      }
       const u = m.material.uniforms, s = o.seed || 0, k = m.x, calm = o.calm, e = m.skin, big = o.big || 1; q.go = q.ph = q.w = q.h = 1; q.x = q.y = q.roll = q.turn = q.glance = 0; q.j.set(k === "cyclops" ? .8 : 0, 0, k === "storm" ? 1 : 0, 0); u.uMt.value = calm ? 2 : t + s * 20; if (!calm) MOVE[k](t, s, q); u.uJ.value.copy(q.j); m.mv.go = q.go; m.mv.ph = q.ph;
       m.scale.set(size * q.w, size * q.h, size); m.position.x += q.x * size; m.position.y += q.y * size; m.rotation.z += q.roll; m.rotation.y += q.turn;
       if (k === "cyclops") { qi.setFromEuler(m.rotation).invert(); look.copy(cam.position).sub(m.position).normalize(); look.x += q.glance * .9 * (s > .5 ? 1 : -1); look.normalize(); u.uShine.value.copy(look).add(v.set(-.36, .42, 0)).normalize().applyQuaternion(qi); u.uLook.value.copy(look).applyQuaternion(qi); return; }
@@ -612,8 +636,8 @@
     P = {
       cv, w, swap,
       show(sp, genes, W, H, color) { w.resize(W, H); w.scene.background = color ? new T.Color(...rgb(hexOf(color))) : null; swap(w.fishMesh(sp, genes, 72, { pop: 1 })); const b = DF.fishBox(sp, genes), vh = Math.max(b.h / .8, b.w / .86 / (W / H)), dist = 6; w.cam.fov = 2 * Math.atan(vh / 2 / dist) * 180 / Math.PI; w.motes.clear(); w.cam.position.set(0, 0, dist); w.cam.rotation.set(0, 0, 0); w.cam.updateProjectionMatrix(); home.set(-b.x, -b.y, 0); P.home = home; cur.position.copy(home); },
-      tick(t) { if (!cur || !cur.material) return; cur.material.uniforms.uPhase.value = t * 4.5; cur.rotation.y = Math.sin(t * .8) * .6; cur.position.set(home.x * Math.cos(cur.rotation.y), home.y + Math.sin(t * 1.6) * .015, 0); if (cur.x) { cur.rotation.z = 0; cur.material.uniforms.uPhase.value = (cur.ph = (cur.ph || 0) + Math.min(.1, t - (cur.at || t)) * 4.5 * cur.mv.ph); cur.at = t; w.mutant(cur, t, 1, { calm: P.calm, big: 1 }); } w.draw(t); },
-      decor(id, W, H) { const g = new T.Group(); w.DECOR[id](g); swap(g); w.resize(W, H); w.scene.background = null; const box = new T.Box3().setFromObject(g), c = box.getCenter(new T.Vector3()), s = box.getSize(new T.Vector3()); if (id === "lamp") { c.x -= .5; s.x -= .9; } const vh = Math.max(s.y / .84, s.x / .88 / (W / H)), dist = 9; w.cam.fov = 2 * Math.atan(vh / 2 / dist) * 180 / Math.PI; w.cam.position.set(c.x, c.y + 1.1, dist); w.cam.lookAt(c.x, c.y, 0); w.cam.updateProjectionMatrix(); w.draw(1); const o = document.createElement("canvas"); o.width = W; o.height = H; o.getContext("2d").drawImage(cv, 0, 0); return o; },
+      tick(t) { if (!cur || !cur.material) return; cur.material.uniforms.uPhase.value = t * 4.5; cur.rotation.y = Math.sin(t * .8) * .6; cur.position.set(home.x * Math.cos(cur.rotation.y), home.y + Math.sin(t * 1.6) * .015, 0); if (cur.x) { cur.rotation.z = 0; cur.material.uniforms.uPhase.value = (cur.ph = (cur.ph || 0) + Math.min(.1, t - (cur.at || t)) * 4.5 * cur.mv.ph); cur.at = t; w.mutant(cur, t, 1, { calm: P.calm, big: 1 }); } else if (cur.aura) w.mutant(cur, t, 1, { calm: P.calm }); w.draw(t); },
+      decor(id, W, H) { const g = new T.Group(); w.DECOR[id](g); swap(g); w.motes.clear(); w.resize(W, H); w.scene.background = null; const box = new T.Box3(); g.updateMatrixWorld(true); g.traverse((m) => { if (m.isMesh && m.visible && !(m.material.uniforms.uOpacity.value < 1)) box.expandByObject(m); }); const c = box.getCenter(new T.Vector3()), s = box.getSize(new T.Vector3()); if (id === "lamp") { c.x -= .5; s.x -= .9; } const vh = Math.max(s.y / .84, s.x / .88 / (W / H)), dist = 9; w.cam.fov = 2 * Math.atan(vh / 2 / dist) * 180 / Math.PI; w.cam.position.set(c.x, c.y + 1.1, dist); w.cam.lookAt(c.x, c.y, 0); w.cam.updateProjectionMatrix(); w.draw(1); const o = document.createElement("canvas"); o.width = W; o.height = H; o.getContext("2d").drawImage(cv, 0, 0); return o; },
     };
     return P;
   };

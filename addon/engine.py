@@ -20,7 +20,7 @@ FEED_PER_PULL = 30.0   # seconds of feeding per unit of pull
 FEED_CAP = 18 * HOUR
 INCOME = 0.35          # a lagoon fish earns INCOME * value ** INCOME_POW coins an hour, so study
 INCOME_POW = 0.6       # stays the main earner even with a lagoon full of treasures
-PURSE_HOURS = 14
+PURSE_HOURS = 18       # as long as feeding lasts, so nothing a day of study earned is ever lost
 MIN_SECONDS = 1.0      # faster answers than this are not study
 MAX_SECONDS = 25.0
 SAME_CARD_CAP = 6      # one card pays at most this many times a day
@@ -31,11 +31,13 @@ ROD_MUTANT = 0.12      # and to the chance of a mutant
 MUTANT = 0.04          # chance that a catch is a mutant, with the first rod
 MUTANT_CHILD = 0.35    # chance that an egg takes after a mutant parent
 LUCKY = 1 / 300        # chance that a single card brings up a lucky catch, whatever else is on the line
+LUCKY_DAY = 100        # cards a day with the full chance; after that it is a quarter, so a lucky catch stays rare for everybody
 LUCKY_PITY = 600       # at the latest after this many cards
 TIDE_LUCK = 0.25       # what each tide level adds to luck
 TIDE_BITE = 0.1        # and to the chance that a bite is a tide fish
 ROLL_GAP = 180_000     # ms between answers before a roll ends. Generous, so nobody rushes to keep one
-SHIELDS = 2            # rain checks a player can hold; each one covers one missed day
+SHIELDS = 2            # rain checks a player can hold; each one covers one or two missed days in a row, such as a weekend
+SHIELD_DAYS = 5        # days of streak that earn one
 SHIELD_PRICE = 10      # pearls
 LUCKY_FROM = 30        # cards studied before the first one can come
 GIFT_BAIT = 5          # pieces of bait in a gift
@@ -64,7 +66,8 @@ class GameError(Exception):
 
 def review_pull(ms: int) -> float:
     s = ms / 1000.0
-    return 0.0 if s < MIN_SECONDS else 5.0 + min(s, MAX_SECONDS)
+    # Per second it never pays to answer faster: flat up to six seconds, then falling, so stalling does not pay either.
+    return 0.0 if s < MIN_SECONDS else 2.25 * s if s < 6 else 13.5 + 0.45 * (min(s, MAX_SECONDS) - 6)
 
 
 def morph_of(fish: dict) -> str | None:
@@ -135,7 +138,7 @@ def new_state(now: float, cursor: int) -> dict:
         "dex": {"goldfish": {"n": 1, "best": 9.0, "q": 0, "m": []}},
         "fedUntil": now + 3 * HOUR, "purse": 6.0, "tick": now, "cursor": cursor, "recent": [],
         "streak": {"day": None, "n": 0, "best": 0}, "today": None, "week": {"k": "", "n": 0},
-        "pearls": 0, "shields": 0, "gifts": [], "days": [], "roll": {"rid": 0, "n": 0}, "sold": [],
+        "pearls": 0, "shields": 1, "gifts": [], "days": [], "roll": {"rid": 0, "n": 0}, "sold": [],
         "own": {"hat": [], "bob": []}, "wear": {"hat": "", "bob": ""},
         "stats": {"cards": 0, "sec": 0, "caught": 0, "hatched": 0, "earned": 0}, "sound": True,
     }
@@ -166,26 +169,33 @@ class Game:
         if t and t["day"] == day:
             return
         if t and t["cards"]:
-            self.s["days"] = (self.s["days"] + [t["cards"]])[-14:]
+            # The first two weeks teach the game what is usual. After that, cards at high tide do not raise tomorrow's
+            # mark, or it would run away from somebody who goes for the top every day.
+            extra = t["cards"] - t["tide0"] if t.get("tide0") is not None and len(self.s["days"]) >= 14 else 0
+            self.s["days"] = (self.s["days"] + [t["cards"] - min(extra, self._levels(t)[-1])])[-14:]
         self.s["sold"] = []
-        k = len(self.s["locs"])
-        self.s["today"] = {"day": day, "tide0": None, "tide": 0, "cards": 0, "sec": 0, "caught": 0, "cids": {}, "chest": 0, "goals": [
-            {"id": "cards", "n": 30, "pay": 35 * k * k, "done": False},
-            {"id": "min", "n": 10, "pay": 35 * k * k, "done": False},
-            {"id": "caught", "n": 6, "pay": 35 * k * k, "done": False}]}
+        k, u = len(self.s["locs"]), self.usual()
+        pay = max(35 * k * k, round(self.income()))
+        # A long day of study gets longer steps and a short one shorter steps, so the top is a real but fair stretch for everybody.
+        f = max(0.4, u / 100) if u < 100 else min(2.0, (u / 100) ** 0.5)
+        self.s["today"] = {"day": day, "at": [round(a * f) for a in TIDE["at"]], "tide0": None, "tide": 0, "cards": 0, "sec": 0, "caught": 0, "cids": {}, "chest": 0, "goals": [
+            {"id": "cards", "n": max(20, min(200, 5 * round(u / 5))), "pay": pay, "done": False},
+            {"id": "min", "n": max(4, min(30, round(u * 8.7 / 60))), "pay": pay, "done": False},
+            {"id": "caught", "n": max(3, min(30, round(u / 9))), "pay": pay, "done": False}]}
 
     def _streak(self, day: int) -> None:
         st = self.s["streak"]
         if st["day"] == day:
             return
         gap = None if st["day"] is None else day - st["day"]
-        if gap and 1 < gap <= self.s["shields"] + 1:      # rain checks cover the missed days
-            self.s["shields"] -= gap - 1
+        need = gap // 2 if gap else 0                       # rain checks: one for one or two missed days in a row
+        if 0 < need <= self.s["shields"]:
+            self.s["shields"] -= need
             gap = 1
         # A missed day halves the streak instead of wiping it: coming back should feel good.
         st["n"] = 1 if gap is None else st["n"] + 1 if gap == 1 else max(1, st["n"] // 2 + 1)
         st["day"], st["best"] = day, max(st["best"], st["n"])
-        if st["n"] % 7 == 0:
+        if st["n"] % SHIELD_DAYS == 0:
             self.s["shields"] = min(SHIELDS, self.s["shields"] + 1)
 
     # ---- high tide: what comes after enough
@@ -193,6 +203,11 @@ class Game:
         """A normal day for this player, from the last two weeks of days with study."""
         d = self.s["days"]
         return max(20, round(sum(d) / len(d))) if len(d) >= 3 else 40
+
+    @staticmethod
+    def _levels(t: dict) -> list[int]:
+        """Cards past the start of the tide for each level today. A day begun in an older version has none stored."""
+        return t.get("at") or TIDE["at"]
 
     def _tide(self) -> list[dict]:
         """The tide starts once the due cards or the usual amount are done, and rises with every card after that.
@@ -202,7 +217,8 @@ class Game:
             if t["cards"] < self.usual():
                 return ev
             t["tide0"], t["tide"] = t["cards"], 0
-        while t["tide"] < len(TIDE["at"]) and t["cards"] - t["tide0"] >= TIDE["at"][t["tide"]]:
+        at = self._levels(t)
+        while t["tide"] < len(at) and t["cards"] - t["tide0"] >= at[t["tide"]]:
             self.s["pearls"] += TIDE["pearls"][t["tide"]]
             t["tide"] += 1
             ev.append({"k": "tide", "lv": t["tide"], "pearls": TIDE["pearls"][t["tide"] - 1]})
@@ -253,7 +269,8 @@ class Game:
         """Any card can bring up a super rare fish. It is always a mutant and never a common one."""
         s = self.s
         s["sinceLucky"] += 1
-        if s["stats"]["cards"] < LUCKY_FROM or (self.rng.random() >= LUCKY and s["sinceLucky"] < LUCKY_PITY):
+        chance = LUCKY if s["today"]["cards"] <= LUCKY_DAY else LUCKY / 4
+        if s["stats"]["cards"] < LUCKY_FROM or (self.rng.random() >= chance and s["sinceLucky"] < LUCKY_PITY):
             return []
         s["sinceLucky"] = 0
         f = self._wild(self._species(s["loc"], 2.0, floor=2), now, BAITS["glowworm"])
@@ -318,10 +335,11 @@ class Game:
                 s["sinceBoss"] = 0
                 ev.append({"k": "boss"})
                 break
+            bait = BAITS[s["baitSel"]] if s["bait"].get(s["baitSel"]) else BAITS["worm"]
             f = self._bite(now)
             ev.append({"k": "catch", "r": FISH[f["sp"]]["r"], "sp": f["sp"], "x": f["x"]})
-            if self.rng.random() < DOUBLE * s["up"]["hook"]:   # the second one takes no bait
-                f = self._wild(self._species(s["loc"], self._luck(BAITS["worm"])), now)
+            if self.rng.random() < DOUBLE * s["up"]["hook"]:   # the second one bites on the same bait, without using up another
+                f = self._wild(self._species(s["loc"], self._luck(bait)), now, bait)
                 self._land(f)
                 ev.append({"k": "catch", "r": FISH[f["sp"]]["r"], "sp": f["sp"], "x": f["x"], "double": True})
         return ev
@@ -804,7 +822,8 @@ class Game:
             "stats": s["stats"], "pearls": s["pearls"], "shields": s["shields"], "gifts": s["gifts"], "own": s["own"], "wear": s["wear"],
             "market": self.market(), "roll": s["roll"]["n"],
             "tide": {"lv": t.get("tide", 0), "extra": t["cards"] - t["tide0"] if t.get("tide0") is not None else 0,
-                     "usual": self.usual(), "due": t.get("tide0") is not None} if t else None,
+                     "at": self._levels(t), "usual": self.usual(), "due": t.get("tide0") is not None} if t else None,
+            "best": s["streak"]["best"], "away": t["day"] - s["streak"]["day"] if t and s["streak"]["day"] is not None else 0,   # days since the last lantern
             "studied": bool(t and s["streak"]["day"] == t["day"]), "odds": self.odds(), "sound": s["sound"], "char": s["char"],
             "chars": [{"id": c["id"], "have": c["id"] in s["chars"],
                        "now": min(c["n"], self._progress(c)) if "stat" in c else None} for c in CAT["chars"]],

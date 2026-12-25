@@ -26,6 +26,7 @@ class Study(unittest.TestCase):
         g = game(); study(g, 200, ms=400); self.assertEqual((g.s["stats"]["caught"], g.s["today"]["cards"]), (0, 0))
     def test_walking_away_is_capped(self):
         self.assertEqual(E.review_pull(60_000), E.review_pull(25_000))
+        per = [E.review_pull(ms) / ms for ms in range(1000, 60_000, 250)]; self.assertTrue(all(a >= b - 1e-12 for a, b in zip(per, per[1:])), "faster never pays more per second")
     def test_one_card_cannot_be_farmed(self):
         g = game()
         for i in range(50): g.credit_review(i + 1, 7, 8000, T0, 1)
@@ -38,7 +39,7 @@ class Study(unittest.TestCase):
     def test_missed_day_halves_streak(self):
         g = game()
         for d in range(1, 11): study(g, 1, start=d * 100, day=d)
-        self.assertEqual(g.s["streak"]["n"], 10); study(g, 1, start=5000, day=13); self.assertEqual(g.s["streak"]["n"], 6)
+        self.assertEqual(g.s["streak"]["n"], 10); g.s["shields"] = 0; study(g, 1, start=5000, day=13); self.assertEqual(g.s["streak"]["n"], 6)
 
 class Fish(unittest.TestCase):
     def test_boss_lands_and_never_escapes(self):
@@ -170,12 +171,38 @@ class Tide(unittest.TestCase):
         g = game()
         for d in range(1, 6): study(g, 90, start=d * 1000, day=d)
         g.roll_day(6); self.assertEqual(g.usual(), 90)
+    def test_the_top_never_runs_away(self):
+        """Somebody who goes for level five every single day needs the same number of cards in month two as in month one."""
+        for goal in (40, 100, 400):
+            g, need = game(), []; g.s["days"] = [goal] * 14; rid = 1
+            for d in range(2, 32):
+                n = 0; g.roll_day(d)
+                while g.s["today"]["tide"] < 5: rid += 1; n += 1; g.credit_review(rid, n, 8000, T0, d)
+                need.append(n)
+            self.assertEqual(len(set(need)), 1, (goal, need)); self.assertLessEqual(need[0], goal + 140)
+    def test_a_heavier_habit_is_learned(self):
+        g = game(); g.s["days"] = [40] * 14
+        for d in range(1, 40): study(g, 300, start=d * 1000, day=d)
+        self.assertGreater(g.usual(), 180)
+    def test_steps_and_goals_fit_the_player(self):
+        for usual, at, cards in ((30, [0, 4, 10, 18, 28], 30), (100, [0, 10, 25, 45, 70], 100), (400, [0, 20, 50, 90, 140], 200)):
+            g = game(); g.s["days"] = [usual] * 14; g.roll_day(9); self.assertEqual((g.view(T0)["tide"]["at"], g.s["today"]["goals"][0]["n"]), (at, cards))
+    def test_a_day_from_an_older_version_goes_on(self):
+        g = game(); g.roll_day(1); del g.s["today"]["at"]; study(g, 200); self.assertEqual(g.s["today"]["tide"], 5); self.assertEqual(g.view(T0)["tide"]["at"], E.TIDE["at"])
 
 class Streaks(unittest.TestCase):
     def test_rain_check_saves_a_streak(self):
         g = game()
-        for d in range(1, 8): study(g, 1, start=d * 100, day=d)
-        self.assertEqual((g.s["streak"]["n"], g.s["shields"]), (7, 1)); study(g, 1, start=5000, day=9); self.assertEqual((g.s["streak"]["n"], g.s["shields"]), (8, 0)); study(g, 1, start=6000, day=11); self.assertEqual(g.s["streak"]["n"], 5)
+        g.s["shields"] = 0
+        for d in range(1, 6): study(g, 1, start=d * 100, day=d)
+        self.assertEqual((g.s["streak"]["n"], g.s["shields"]), (5, 1)); study(g, 1, start=5000, day=7); self.assertEqual((g.s["streak"]["n"], g.s["shields"]), (6, 0)); study(g, 1, start=6000, day=9); self.assertEqual(g.s["streak"]["n"], 4)
+    def test_one_rain_check_covers_a_weekend(self):
+        for missed, left, n in ((1, 1, 9), (2, 1, 9), (3, 0, 9), (4, 0, 9), (5, 2, 5)):
+            g = game(); g.s["streak"] = {"day": 10, "n": 8, "best": 8}; g.s["shields"] = 2; study(g, 1, day=11 + missed); self.assertEqual((g.s["shields"], g.s["streak"]["n"]), (left, n), missed)
+    def test_weekends_off_never_break_a_streak(self):
+        g = game(); days = [d for d in range(1, 120) if d % 7 < 5]
+        for d in days: study(g, 1, start=d * 100, day=d)
+        self.assertEqual(g.s["streak"]["n"], len(days))
     def test_gifts_come_once(self):
         g = game(); g.s["streak"]["n"] = 7; g.act("streak", {"n": 7}, T0, 1); self.assertIn("party", g.s["own"]["hat"]); self.assertEqual(g.s["pearls"], 5)
         for n in (7, 14, 5):
@@ -183,7 +210,7 @@ class Streaks(unittest.TestCase):
     def test_roll_grows_without_rushing(self):
         g = game(); ev = []
         for i in range(30): ev += g.credit_review(1000 + i * 150_000, i, 8000, T0, 1)
-        self.assertEqual([e["n"] for e in ev if e["k"] == "roll"], [10, 25]); self.assertAlmostEqual(g.s["recent"][-1][3], 13 * 1.10, 2)
+        self.assertEqual([e["n"] for e in ev if e["k"] == "roll"], [10, 25]); self.assertAlmostEqual(g.s["recent"][-1][3], E.review_pull(8000) * 1.10, 2)
         g.credit_review(1000 + 40 * 150_000, 99, 8000, T0, 1); self.assertEqual(g.s["roll"]["n"], 1)
 
 class Shop(unittest.TestCase):
@@ -201,7 +228,7 @@ class Shop(unittest.TestCase):
                 with self.assertRaises(E.GameError): g.act("market", {"id": o["id"]}, T0, d + 1)
             self.assertEqual(len(g.s["cooler"]), 2); json.dumps(g.view(T0))
     def test_shields_have_a_limit(self):
-        g = game(pearls=50); g.act("shield", {}, T0, 1); g.act("shield", {}, T0, 1); self.assertEqual(g.s["pearls"], 30)
+        g = game(pearls=50, shields=0); g.act("shield", {}, T0, 1); g.act("shield", {}, T0, 1); self.assertEqual(g.s["pearls"], 30)
         with self.assertRaises(E.GameError): g.act("shield", {}, T0, 1)
 
 class Characters(unittest.TestCase):

@@ -33,13 +33,13 @@
   const blush = (c, x, y, col = BLUSH) => { for (const s of [-1, 1]) oval(c, s * x, y, .125, .07, col); };
 
   const CAST = { otter, duck, frog, cat, capybara, raccoon, axolotl, penguin };
-  DF.makeChar = function (id, kit, level = 0) {
+  DF.makeChar = function (id, kit, level = 0, wear = "") {
     if (!CAST[id]) id = "otter"; const { Build, G, put, mat, add, tex, shadeOf } = kit;
-    const g = new T.Group(), body = new T.Group(), head = new T.Group(), rod = new T.Group(), side = new T.Group(); g.rotation.y = YAW; g.add(body); side.rotation.y = -YAW; g.add(side); head.position.set(0, .94, .04); body.add(head); body.add(rod);
+    const g = new T.Group(), body = new T.Group(), head = new T.Group(), rod = new T.Group(), side = new T.Group(), born = { own: [], ears: [], all: [] }; g.rotation.y = YAW; g.add(body); side.rotation.y = -YAW; g.add(side); head.position.set(0, .94, .04); body.add(head); body.add(rod);
     const r = { id, g, body, head, rod, legs: [], arms: [], tail: null }, skins = {}; let faceM = null;
     /* what a character is made with */
     const k = {
-      G, r, at: (to, x, y, z) => { const q = new T.Group(); q.position.set(x, y, z); to.add(q); return q; }, add: (b, ...a) => b.add(...a),
+      G, r, born, at: (to, x, y, z) => { const q = new T.Group(); q.position.set(x, y, z); to.add(q); return q; }, add: (b, ...a) => b.add(...a),
       /* one mesh from what fn builds. `turn` is how far that part is turned away from the viewer's axes */
       part(to, fn, turn = YAW) { const b = new Build(turn); fn(b); return put(to, b, LIT); },
       /* a color for each face, chosen by where it is */
@@ -72,6 +72,8 @@
 
     // ---- the rod comes from rods.js. It is turned to the viewer, so its reel always hangs on the water side
     let tool = null; const bent = new T.Vector3(); r.setRod = (n) => { if (tool && tool.n === n) return; if (tool) tool.free(); tool = DF.makeRod(n, kit); tool.g.rotation.y = -YAW; rod.add(tool.g); }; r.setRod(level);
+    // ---- the hat comes from hats.js. Under it, `born` is what the animal has on its head by nature: its own hat goes for any other, ears only for a helmet
+    let hat = null; r.setHat = (n) => { n = DF.makeHat && DF.hatOff(n) ? n : ""; if ((hat ? hat.id : "") === n) return; if (hat) hat.free(); hat = n ? DF.makeHat(n, kit, id, YAW, r) : null; if (hat) head.add(hat.g); const off = n ? DF.hatOff(n) : ""; for (const s of ["own", "ears", "all"]) for (const m of born[s]) m.visible = !off || (s === "ears" && off === "own") || (s === "all" && off !== "all"); };
     const up = new T.Vector3(0, 1, 0), dir = new T.Vector3(), va = new T.Vector3(), vb = new T.Vector3(), q = new T.Quaternion(), grip = new T.Vector3();
     /* o: tug, cheer, hi (greets the viewer, for the pointer resting on it), land (1 in the air to 0 on the dock), get (1 to 0 while a new rod drops into its hands) */
     r.pose = (o, t) => {
@@ -82,7 +84,7 @@
       // the rod leans out over the water, dips on a tug and goes up in a cheer
       const lean = .72 - tug * .16 - ch * .2 + Math.sin(t * 1.1) * .012; rod.position.set(.3 + ch * .5, .66 + ch * .5 + tug * .06, .78 - ch * .5); dir.set(Math.sin(lean), Math.cos(lean), -.04).applyAxisAngle(up, -YAW); rod.quaternion.setFromUnitVectors(up, dir);
       const bend = .34 + tug * 1.5 + Math.sin(t * 1.3) * .03 + (tug > .3 ? Math.sin(t * 11) * .05 : 0); bent.set(bend * .45, -bend, 0).applyAxisAngle(up, -YAW).applyQuaternion(q.copy(rod.quaternion).invert()).applyAxisAngle(up, YAW);
-      let mood = ch > .35 ? "happy" : tug > .4 ? "effort" : t % 4.4 < .13 || (t + 1.9) % 11 < .12 ? "blink" : "face"; const p = { t, tug, ch, hi, br, calm, mood, hand: null }; if (move) move(p); mood = p.mood;
+      let mood = ch > .35 ? "happy" : tug > .4 ? "effort" : t % 4.4 < .13 || (t + 1.9) % 11 < .12 ? "blink" : "face"; const p = { t, tug, ch, hi, br, calm, mood, hand: null }; if (move) move(p); mood = p.mood; if (hat) { p.drop = o.put || 0; hat.pose(p); }
       // both paws hold the rod: the arms are aimed at the grips every frame
       for (const a of r.arms) { grip.set(0, a.s > 0 ? .28 : -.18, 0).applyQuaternion(rod.quaternion).add(rod.position); if (a.s < 0) { if (ch > 0) grip.lerp(vb.set(-.95, 1.5 + Math.sin(t * 9) * .1, .3), ch); if (hi > 0) grip.lerp(vb.set(-1.32 + Math.sin(t * 9) * .12, 1.42 + Math.cos(t * 9) * .05, .3), hi); if (p.hand) p.hand(grip); } va.copy(grip).sub(a.position); const L = va.length(); a.quaternion.setFromUnitVectors(up, va.normalize()); a.scale.y = L / .92; }
       if (faceM) faceM.uniforms.uMap.value = skins[mood] || skins.face;
@@ -90,22 +92,23 @@
     };
     /* where the end of the bent rod is right now */
     r.tipWorld = (v) => tool.tip(v);
+    if (wear) r.setHat(wear); Object.defineProperty(r, "hat", { get: () => (hat ? hat.id : "") });
     r.free = () => { g.removeFromParent(); g.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.material && m.material.own) m.material.dispose(); }); for (const m in skins) skins[m].dispose(); };
     return r;
   };
 
   // ---- portraits, with the one shared portrait camera. shade 1 hides the colors, so only a dark figure is left
   const TOP = 3.08, FOOT = -.72;
-  function sitter(id, rod) { // someone on a plank
-    const w = DF.portrait().w, g = new T.Group(), r = DF.makeChar(id, w, rod), b = new w.Build(0); for (let i = -4; i < 5; i++) b.add(w.G.box(.98, .17, 1.6), i % 3 ? "brown" : "#85532a", [i, -.09, -.2]); b.add(w.G.box(9, .2, .1), "bark", [0, -.17, .62]); const dock = w.put(g, b, { pop: 1 }); g.add(r.g); g.free = () => { r.free(); dock.geometry.dispose(); }; g.rig = r; return g;
+  function sitter(id, rod, hat) { // someone on a plank
+    const w = DF.portrait().w, g = new T.Group(), r = DF.makeChar(id, w, rod, hat), b = new w.Build(0); for (let i = -4; i < 5; i++) b.add(w.G.box(.98, .17, 1.6), i % 3 ? "brown" : "#85532a", [i, -.09, -.2]); b.add(w.G.box(9, .2, .1), "bark", [0, -.17, .62]); const dock = w.put(g, b, { pop: 1 }); g.add(r.g); g.free = () => { r.free(); dock.geometry.dispose(); }; g.rig = r; return g;
   }
-  function shoot(id, g, W, H, pose, t, shade, x = .12) {
+  function shoot(id, g, W, H, pose, t, shade, x = .12, up = 0) { // up: rows of the picture that lie above the usual frame, for tall hats
     const w = DF.portrait().w, U = w.U, c = w.cam; if (w.R.domElement.width !== W || w.R.domElement.height !== H) w.resize(W, H); w.scene.background = null;
-    c.fov = 2 * Math.atan((TOP - FOOT) / 24) * 180 / Math.PI; c.aspect = W / H; c.position.set(x, (TOP + FOOT) / 2, 12); c.rotation.set(0, 0, 0); c.updateProjectionMatrix(); U.airMul.value.setScalar(1); U.airLo.value.set(.05, .11, .17); U.airHi.value.set(.32, .55, .6); U.airK.value = shade * .97; if (id === "capybara") { U.airLo.value.lerp(U.airHi.value, -.12); U.airHi.value.lerp(U.airLo.value, -.55); } pose.dark = shade; g.rig.pose(pose, t); w.draw(t);
+    const top = TOP + (TOP - FOOT) * up / (H - up); c.fov = 2 * Math.atan((top - FOOT) / 24) * 180 / Math.PI; c.aspect = W / H; c.position.set(x, (top + FOOT) / 2, 12); c.rotation.set(0, 0, 0); c.updateProjectionMatrix(); U.airMul.value.setScalar(1); U.airLo.value.set(.05, .11, .17); U.airHi.value.set(.32, .55, .6); U.airK.value = shade * .97; if (id === "capybara") { U.airLo.value.lerp(U.airHi.value, -.12); U.airHi.value.lerp(U.airLo.value, -.55); } pose.dark = shade; g.rig.pose(pose, t); w.draw(t);
   }
-  DF.charLive = (id, W, H, rod) => { const P = DF.portrait(), g = sitter(id, rod); P.swap(g); return { cv: P.cv, draw(pose, t, shade = 0) { if (g.parent) shoot(id, g, W, H, pose, t, shade); } }; };
-  DF.charSprite = (id, W, H, shade = 0, rod = 0) => { // drawn once and copied, whoever is in front of the camera waits
-    const w = DF.portrait().w, was = w.scene.children.filter((m) => m.visible), g = sitter(id, rod), o = document.createElement("canvas"); o.width = W; o.height = H; was.forEach((m) => (m.visible = false)); w.scene.add(g); shoot(id, g, W, H, { hi: 1 }, 20.62, shade); o.getContext("2d").drawImage(w.R.domElement, 0, 0); w.scene.remove(g); g.free(); was.forEach((m) => (m.visible = true)); return o;
+  DF.charLive = (id, W, H, rod, hat) => { const P = DF.portrait(), g = sitter(id, rod, hat); P.swap(g); return { cv: P.cv, draw(pose, t, shade = 0) { if (g.parent) shoot(id, g, W, H, pose, t, shade, .12, hat ? Math.round(H * .15) : 0); } }; };
+  DF.charSprite = (id, W, H, shade = 0, rod = 0, hat = "", up = 0) => { // drawn once and copied, whoever is in front of the camera waits
+    const w = DF.portrait().w, was = w.scene.children.filter((m) => m.visible), g = sitter(id, rod, hat), o = document.createElement("canvas"); o.width = W; o.height = H; was.forEach((m) => (m.visible = false)); w.scene.add(g); shoot(id, g, W, H, { hi: 1 }, 20.62, shade, .12, up); o.getContext("2d").drawImage(w.R.domElement, 0, 0); w.scene.remove(g); g.free(); was.forEach((m) => (m.visible = true)); return o;
   };
 
   // ====================================================================== the otter: a rain hat and coat, a thick tail along the dock
@@ -122,9 +125,10 @@
     k.part(r.head, (h) => {
       h.add(G.sph(.17, 8, 5), INK, [0, CY - .05, .99], O3, [1.1, .68, .6], FLAT); h.add(G.box(.09, .04, .02), "greyL", [-.05, CY + .02, 1.08], O3, 1, FLAT);
       for (const s of [-1, 1]) { h.add(G.sph(.22, 8, 6), FUR, [s * .98, CY + .16, -.06], O3, [.9, 1, .5], FLAT); h.add(G.disc(.12, 7), "#5a3216", [s * 1.0, CY + .15, .07], [0, s * .25, 0], 1, FLAT); }
+    }); k.born.own.push(k.part(r.head, (h) => {
       const n = 14, pt = (i, o) => { const t = i / n * TAU, f = Math.cos(t), R = o ? 1.1 + .24 * Math.max(0, -f) : .86; return [Math.sin(t) * R, CY + (o ? .42 + .1 * Math.max(0, f) - .46 * Math.max(0, -f) : .4), f * R * .86 - .02]; }, brim = []; for (let i = 0; i < n; i++) { const a = pt(i, 0), b = pt(i + 1, 0), c = pt(i, 1), d = pt(i + 1, 1); brim.push(a, c, d, a, d, b); }
       h.tri(brim, "amber"); h.add(G.skin([[.88, .38, .74], [.87, .5, .73], [.8, .72, .66], [.56, .95, .46], [.01, 1.04, .01]], 12), "yellow", [0, CY, -.02]); h.add(G.skin([[.895, .4, .755], [.885, .52, .745]], 12), "#d98f14", [0, CY, -.02], O3, 1, FLAT);
-    });
+    }));
     k.arms((b) => k.sleeve(b, "#e3a225", "#c47f10", FUR));
   }
   function otterFace(c, mood, FUR, PALE) { // painted in canvas pixels, 256 by 176
@@ -153,11 +157,11 @@
     const E = { x: .37, y: .1, rx: .2, ry: .23, brow: "#12402e" };
     k.face(1.9, 1.5, (c, m) => { c.fillStyle = HEAD; c.fillRect(-1, -1, 2, 2); blush(c, .62, -.16, "#c98a5a"); eyes(c, m, { ...E, ink: m === "happy" || m === "blink" ? "#0b2a20" : INK }); });
     k.wear(r.head, G.skin([[.01, -.68, .01], [.42, -.66, .4], [.7, -.48, .64], [.86, -.14, .78], [.84, .18, .78], [.7, .46, .64], [.4, .66, .38], [.01, .72, .01]], 12), 0, 0, 0, "#a8c4bc");
-    k.part(r.head, (h) => { // goggles pushed up on the forehead, and a tuft
+    k.born.own.push(k.part(r.head, (h) => { // goggles pushed up on the forehead, and a tuft
       h.at(0, CY, 0); h.add(G.skin([[.8, .3, .74], [.75, .43, .69]], 12), "navy", O3, [-.14, 0, 0], 1, FLAT);
       for (const s of [-1, 1]) { h.add(G.cyl(.25, .25, .14, 9), "red", [s * .27, .47, .62], [1.05, 0, s * -.12], [1.05, 1, .85]); h.add(G.cyl(.18, .18, .16, 9), "#a8dbe0", [s * .27, .48, .64], [1.05, 0, s * -.12], [1.05, 1, .85], FLAT); h.add(G.box(.06, .02, .14), WHITE, [s * .27 - .05, .565, .68], [1.05, 0, .5], 1, FLAT); }
       h.tri([[-.12, .62, 0], [.16, .66, .05], [-.34, 1.0, -.1], [-.02, .62, -.02], [.2, .6, 0], [.02, 1.02, -.12]], HEAD, { flat: false });
-    });
+    }));
     const beak = k.at(r.head, 0, CY - .2, .64), low = k.at(r.head, 0, CY - .27, .64);
     k.part(beak, (b) => { b.add(G.skin([[.3, -.1, .2, 0, -.05], [.38, .06, .22, 0, -.04], [.36, .36, .16, 0, .0], [.46, .62, .16, 0, .04], [.42, .8, .14, 0, .06], [.2, .9, .08, 0, .06], [.02, .93, .02, 0, .06]], 10), BILL, O3, [Math.PI / 2, 0, 0], 1, { cut: -.1, dark: "#c97c16" }); for (const s of [-1, 1]) b.add(G.box(.06, .05, .12), "#8a4a12", [s * .13, .17, .26], [.2, 0, 0], 1, FLAT); });
     k.part(low, (b) => { b.add(G.skin([[.22, 0, .05], [.3, .5, .05], [.34, .68, .04], [.02, .8, .02]], 8), "#c9791a", O3, [Math.PI / 2, 0, 0]); b.add(G.disc(.2, 8), "#e0707a", [0, .055, .42], [-Math.PI / 2, 0, 0], [1, 1.4, 1], FLAT); });
@@ -178,10 +182,10 @@
     k.face(2.4, 2.1, (c, m) => { c.fillStyle = SKIN; c.fillRect(-2, -2, 4, 4); area(c, [[-1.3, -.08], [-.8, -.08], [0, -.36, .8, -.08], [1.3, -.08], [1.3, -1], [-1.3, -1]], PALE); blush(c, .84, .1, "#d99a5a"); for (const s of [-1, 1]) oval(c, s * .1, .16, .035, .03, DEEP); eyes(c, m, E);
       if (m === "happy") { area(c, [[-.7, -.08], [0, -.3, .7, -.08], [.6, -.62, 0, -.62], [-.6, -.62, -.7, -.08]], "#591114"); oval(c, 0, -.48, .3, .09, "#e0707a"); } else if (m === "effort") MOUTH.zig(c, -.2, .6, INK); else line(c, [[-.84, -.04], [-.78, -.1], [0, -.36, .78, -.1], [.84, -.04]], .06, INK); });
     k.wear(r.head, G.skin([[.01, -.62, .01], [.6, -.6, .5], [1, -.42, .76], [1.14, -.1, .86], [1.04, .18, .8], [.72, .4, .58], [.01, .48, .01]], 12), 0, 0, 0, "#c9d2a8"); for (const s of [-1, 1]) k.wear(r.head, G.sph(.38, 9, 7), s * .6, .58, .3, "#c9d2a8");
-    k.part(r.head, (h) => { // a water lily between the eyes
+    k.born.own.push(k.part(r.head, (h) => { // a water lily between the eyes
       h.at(0, CY, 0);
       for (let i = 0; i < 5; i++) { const a = (i - 2) * .62; h.add(G.sph(.17, 7, 5), i % 2 ? "#ee8fa4" : "#fbd9d2", [Math.sin(a) * .25, .58 + Math.cos(a) * .25, .52 - Math.abs(i - 2) * -.02], [0, 0, -a], [.62, 1.25, .4], FLAT); } h.add(G.sph(.12, 7, 5), "yellow", [0, .6, .6], O3, [1.1, .8, .6], FLAT); for (const s of [-1, 1]) h.add(G.sph(.16, 7, 4), "#3f7a4a", [s * .2, .49, .56], [0, 0, s * .3], [1.3, .4, .6], FLAT);
-    });
+    }));
     const throat = k.at(r.head, 0, CY - .5, .46); k.part(throat, (b) => b.add(G.sph(.36, 9, 6), PALE, O3, O3, [1.25, .8, .9], { dark: "#d3c47e" }));
     const tongue = k.at(r.head, 0, CY - .42, .84); k.part(tongue, (b) => { b.add(G.box(.16, .07, 1), "#d9606e", [0, 0, .5], O3, 1, FLAT); b.add(G.sph(.15, 7, 5), "#d9606e", [0, 0, 1], O3, [1, .7, .5], FLAT); });
     k.arms((b) => k.sleeve(b, "#c86a78", "white", SKIN));
@@ -203,7 +207,7 @@
     k.face(2.04, 1.44, (c, m) => { c.fillStyle = FUR; c.fillRect(-2, -2, 4, 4); area(c, [[-.62, -.8], [-.6, -.36], [-.3, -.2, 0, .02], [.3, -.2, .6, -.36], [.62, -.8]], PALE); for (const [x, y, l] of [[0, .4, .26], [-.2, .42, .2], [.2, .42, .2]]) line(c, [[x, y + l], [x * .8, y]], .09, STRIPE); for (const s of [-1, 1]) for (const [y, e] of [[-.1, -.06], [-.28, -.3]]) line(c, [[s * .74, y], [s * 1.1, e]], .08, STRIPE);
       blush(c, .62, -.24, "#ef9f7a"); eyes(c, m, E); area(c, [[-.085, -.13], [.085, -.13], [0, -.23]], "#b03a48"); MOUTH.cat(c, m === "look" ? "face" : m, -.3, .25, INK); if (m === "look") oval(c, .1, -.4, .07, .06, "#e0707a"); }, ["face", "blink", "happy", "effort", "look"]);
     k.wear(r.head, G.skin([[.01, -.62, .01], [.48, -.61, .42], [.86, -.44, .7], [1, -.16, .8], [.96, .14, .78], [.8, .42, .64], [.5, .6, .4], [.01, .64, .01]], 12), 0, 0, 0, "#dcb8b4"); k.wear(r.head, G.skin([[.01, -.2, .01], [.24, -.17, .14], [.34, -.05, .2], [.3, .08, .18], [.01, .16, .01]], 10), 0, -.3, .7, "#ead0c4");
-    const ears = [-1, 1].map((s) => { const e = k.at(r.head, s * .58, CY + .4, .02); e.rotation.z = -s * .3; k.part(e, (b) => { b.add(G.skin([[.4, -.14, .22], [.34, .1, .18], [.17, .4, .1], [.01, .66, .02]], 8), FUR, O3, O3, 1, { cut: -.2 }); b.tri([[-.2, .02, .22], [.2, .02, .22], [0, .44, .12]], "#f0ad98"); }); return e; });
+    const ears = [-1, 1].map((s) => { const e = k.at(r.head, s * .58, CY + .4, .02); e.rotation.z = -s * .3; k.part(e, (b) => { b.add(G.skin([[.4, -.14, .22], [.34, .1, .18], [.17, .4, .1], [.01, .66, .02]], 8), FUR, O3, O3, 1, { cut: -.2 }); b.tri([[-.2, .02, .22], [.2, .02, .22], [0, .44, .12]], "#f0ad98"); }); k.born.ears.push(e); return e; });
     k.part(r.head, (h) => { h.at(0, CY, 0); for (const s of [-1, 1]) for (const [y, d] of [[-.24, .08], [-.36, -.06]]) h.tri([[s * .5, y, .8], [s * .5, y - .045, .8], [s * 1.24, y + d, .62]], CREAM); });
     k.arms((b) => { b.add(G.cyl(.15, .19, .8, 7), "blue", [0, .38, 0]); b.add(G.cyl(.175, .175, .14, 7), "white", [0, .74, 0], O3, 1, FLAT); b.add(G.sph(.16, 7, 5), CREAM, [0, .9, 0], O3, 1, FLAT); });
     return (p) => { // the tip of the tail never rests; now and then the cat leans in and stares at the float
@@ -220,8 +224,8 @@
     const E = { x: .46, y: .24, rx: .16, ry: .175, p: 1, white: INK, look: [0, 0] };
     k.face(1.96, 1.44, (c, m) => { c.fillStyle = FUR; c.fillRect(-2, -2, 4, 4); area(c, [[-.62, -.06], [-.4, .1, 0, .12], [.4, .1, .62, -.06], [.7, -.9], [-.7, -.9]], SNOUT); blush(c, .78, -.06, "#d98a5a"); eyes(c, m === "happy" ? "calm" : m, E); for (const s of [-1, 1]) oval(c, s * .22, -.02, .09, .06, "#33140b", s * .5); line(c, [[0, -.1], [0, -.26]], .05, "#33140b"); if (m === "effort") line(c, [[-.28, -.28], [.28, -.28]], .06, "#33140b"); else line(c, [[-.36, -.2], [-.2, -.36, 0, -.26], [.2, -.36, .36, -.2]], .06, "#33140b"); });
     k.wear(r.head, G.skin([[.01, -.64, .01], [.62, -.62, .5], [.88, -.42, .72], [.94, -.06, .8], [.88, .3, .74], [.7, .54, .58], [.01, .6, .01]], 12), 0, 0, 0, "#d6b9b0"); k.wear(r.head, G.skin([[.01, -.5, .01], [.5, -.48, .34], [.68, -.28, .46], [.68, .06, .46], [.54, .26, .36], [.01, .32, .01]], 12), 0, -.08, .66, "#d6b9b0");
-    const ears = [-1, 1].map((s) => { const e = k.at(r.head, s * .7, CY + .44, -.08); k.part(e, (b) => { b.add(G.sph(.2, 7, 5), FUR, [0, .06, 0], O3, [.9, 1.1, .5]); b.add(G.disc(.11, 7), "#6e3f1c", [0, .07, .11], O3, 1, FLAT); }); return e; });
-    const fruit = k.at(r.head, .02, CY + .82, .06); k.part(fruit, (b) => { b.base.setPosition(0, -.24, 0); b.add(G.sph(.3, 9, 6), "#ee8a1e", [0, .24, 0], O3, [1.08, .88, 1.08], { dark: "#c96612" }); b.add(G.cyl(.03, .04, .12, 5), "deep", [0, .54, 0], O3, 1, FLAT); b.tri([[0, .54, .02], [.34, .72, .02], [.3, .5, .1], [0, .54, .02], [.12, .74, -.02], [.34, .72, .02]], "#5c8a3a"); });
+    const ears = [-1, 1].map((s) => { const e = k.at(r.head, s * .7, CY + .44, -.08); k.part(e, (b) => { b.add(G.sph(.2, 7, 5), FUR, [0, .06, 0], O3, [.9, 1.1, .5]); b.add(G.disc(.11, 7), "#6e3f1c", [0, .07, .11], O3, 1, FLAT); }); k.born.ears.push(e); return e; });
+    const fruit = k.at(r.head, .02, CY + .82, .06); k.born.own.push(fruit); k.part(fruit, (b) => { b.base.setPosition(0, -.24, 0); b.add(G.sph(.3, 9, 6), "#ee8a1e", [0, .24, 0], O3, [1.08, .88, 1.08], { dark: "#c96612" }); b.add(G.cyl(.03, .04, .12, 5), "deep", [0, .54, 0], O3, 1, FLAT); b.tri([[0, .54, .02], [.34, .72, .02], [.3, .5, .1], [0, .54, .02], [.12, .74, -.02], [.34, .72, .02]], "#5c8a3a"); });
     k.arms((b) => { b.add(G.cyl(.23, .19, .7, 7), ROBE, [0, .33, 0]); b.add(G.cyl(.24, .24, .1, 7), WHITE, [0, .68, 0], O3, 1, FLAT); b.add(G.sph(.16, 7, 5), SNOUT, [0, .9, 0], O3, 1, FLAT); });
     return (p) => { // a slow look around with the fruit in balance. In a cheer only the fruit gets excited
       const sway = Math.sin(p.t * .9) * .06; r.head.rotation.y -= .16 * (1 - p.hi); r.head.rotation.z = sway + p.ch * Math.sin(p.t * 3.5) * .06; r.head.rotation.x = -.02 + p.tug * .06 - p.ch * .05; fruit.rotation.z = -sway * 2.6 + p.ch * p.t * 6 % TAU; r.body.position.y *= .25;
@@ -241,7 +245,8 @@
       eyes(c, m, m === "happy" || m === "blink" || m === "chew" ? { ...E, ink: CREAM } : E); if (m === "chew") line(c, [[-.12, -.36], [.12, -.36]], .06, INK); else MOUTH.cat(c, m, -.36, .22, INK); }, ["face", "blink", "happy", "effort", "chew"]);
     k.wear(r.head, G.skin([[.01, -.62, .01], [.46, -.61, .42], [.84, -.44, .68], [1.02, -.16, .76], [.95, .14, .76], [.78, .42, .62], [.46, .6, .38], [.01, .64, .01]], 12), 0, 0, 0, "#c8c2cc"); k.wear(r.head, G.skin([[.01, -.22, .01], [.24, -.2, .16], [.33, -.06, .24], [.28, .1, .24], [.01, .18, .01]], 10), 0, -.24, .74, "#e2d8d0");
     k.part(r.head, (h) => { h.at(0, CY, 0); h.add(G.sph(.13, 8, 5), INK, [0, -.12, 1.0], O3, [1.1, .74, .7], FLAT);
-      for (const s of [-1, 1]) { h.add(G.skin([[.3, 0, .16], [.32, .2, .16], [.2, .42, .12], [.02, .5, .02]], 7), DARK, [s * .64, .42, -.02], [0, 0, -s * .34]); h.add(G.skin([[.19, 0, .03], [.2, .16, .03], [.02, .36, .01]], 7), PALE, [s * .65, .46, .13], [0, 0, -s * .34], 1, FLAT); h.tri([[s * .86, .1, .3], [s * 1.34, -.26, .1], [s * .84, -.24, .42], [s * .86, -.14, .36], [s * 1.2, -.52, .12], [s * .7, -.46, .44]], "#d8cdbd"); } });
+      for (const s of [-1, 1]) h.tri([[s * .86, .1, .3], [s * 1.34, -.26, .1], [s * .84, -.24, .42], [s * .86, -.14, .36], [s * 1.2, -.52, .12], [s * .7, -.46, .44]], "#d8cdbd"); });
+    k.born.ears.push(k.part(r.head, (h) => { h.at(0, CY, 0); for (const s of [-1, 1]) { h.add(G.skin([[.3, 0, .16], [.32, .2, .16], [.2, .42, .12], [.02, .5, .02]], 7), DARK, [s * .64, .42, -.02], [0, 0, -s * .34]); h.add(G.skin([[.19, 0, .03], [.2, .16, .03], [.02, .36, .01]], 7), PALE, [s * .65, .46, .13], [0, 0, -s * .34], 1, FLAT); } }));
     k.arms((b) => k.sleeve(b, "#8c1c26", "maroon", DARK));
     const food = [0, 1, 2].map((i) => { const c = k.at(r.body, 0, 0, 0); k.part(c, (b) => { const S = [[0, TAU], [.9, TAU - 1.8], [2, TAU - 3.6]][i]; b.add(new T.CylinderGeometry(.23, .23, .08, 9, 1, false, S[0], S[1]), "#cf9148", O3, [Math.PI / 2, 0, 0], 1, { cut: -.6 }); for (const [x, y] of [[-.1, -.08], [-.02, .1], [.1, -.1]].slice(0, 3 - i)) b.add(G.box(.07, .07, .11), "deep", [x, y, 0], O3, 1, FLAT); }); c.visible = false; return c; });
     const crumbs = [0, 1, 2].map((i) => { const c = k.at(r.body, 0, 0, 0); k.part(c, (b) => b.add(G.box(.07, .07, .07), "#cf9148", O3, O3, 1, FLAT)); return c; });
@@ -264,7 +269,7 @@
     k.face(2.4, 1.3, (c, m) => { c.fillStyle = SKIN; c.fillRect(-2, -2, 4, 4); area(c, [[-.9, -.8], [-.8, -.3], [0, -.42, .8, -.3], [.9, -.8]], "#fbd0c4"); blush(c, .74, -.2, "#e0707e"); for (const [x, y] of [[-.18, .4], [.12, .48], [.3, .36]]) oval(c, x, y, .05, .04, DEEP); eyes(c, m, E);
       if (m === "happy") { area(c, [[-.5, -.08], [0, -.2, .5, -.08], [.44, -.5, 0, -.5], [-.44, -.5, -.5, -.08]], "#591114"); oval(c, 0, -.4, .22, .07, "#e0707a"); } else line(c, [[-.5, -.04], [-.44, -.12], [0, m === "effort" ? -.2 : -.38, .44, -.12], [.5, -.04]], .06, INK); });
     k.wear(r.head, G.skin([[.01, -.58, .01], [.6, -.56, .48], [1, -.38, .72], [1.14, -.06, .8], [1.02, .24, .74], [.66, .46, .5], [.01, .54, .01]], 12), 0, 0, 0, "#e6c0c8");
-    const gills = []; for (const s of [-1, 1]) [[.72, .34, .5, .92], [1.0, .12, 1.12, 1.0], [.98, -.2, 1.78, .84]].forEach(([x, y, a, L], i) => { const e = k.at(r.head, s * x, CY + y, -.1); e.base = -s * a; e.s = s; e.i = i; k.part(e, (b) => { const v = [], n = 3; for (let j = 0; j < n; j++) { const y0 = L * (.1 + j * .27), w = [.27, .25, .18][j]; for (const q of [-1, 1]) v.push([0, y0, 0], [q * w, y0 + L * .16, .02], [q * w * .95, y0 + L * .3, .02], [0, y0, 0], [q * w * .95, y0 + L * .3, .02], [0, y0 + L * .34, 0]); } b.tri(v, GILL); b.bone([[0, -.1, 0], [0, L * .6, 0], [0, L * 1.02, 0]], .12, .06, DEEP, 5, FLAT); }); gills.push(e); });
+    const gills = []; for (const s of [-1, 1]) [[.72, .34, .5, .92], [1.0, .12, 1.12, 1.0], [.98, -.2, 1.78, .84]].forEach(([x, y, a, L], i) => { const e = k.at(r.head, s * x, CY + y, -.1); e.base = -s * a; e.s = s; e.i = i; k.part(e, (b) => { const v = [], n = 3; for (let j = 0; j < n; j++) { const y0 = L * (.1 + j * .27), w = [.27, .25, .18][j]; for (const q of [-1, 1]) v.push([0, y0, 0], [q * w, y0 + L * .16, .02], [q * w * .95, y0 + L * .3, .02], [0, y0, 0], [q * w * .95, y0 + L * .3, .02], [0, y0 + L * .34, 0]); } b.tri(v, GILL); b.bone([[0, -.1, 0], [0, L * .6, 0], [0, L * 1.02, 0]], .12, .06, DEEP, 5, FLAT); }); gills.push(e); k.born.all.push(e); });
     k.arms((b) => { b.add(G.cyl(.12, .15, .84, 7), SKIN, [0, .4, 0]); b.add(G.sph(.15, 7, 5), SKIN, [0, .88, 0]); for (const s of [-1, 0, 1]) b.add(G.sph(.06, 5, 4), DEEP, [s * .1, 1.0, .02], O3, 1, FLAT); });
     return (p) => { // the gills wave one after another, and stand on end when something bites
       for (const e of gills) { const wave = Math.sin(p.t * 2.1 - e.i * .9 + (e.s > 0 ? .5 : 0)), quick = now(p.t, 6.5, 1.2, 0, .3) * p.calm * Math.sin(p.t * 13 - e.i * 1.2) * .16; e.rotation.set(-.1, 0, e.base * (1 - p.ch * .22 - p.tug * .15) + e.s * (wave * .12 + quick + p.ch * Math.sin(p.t * 16 + e.i) * .2)); e.scale.y = 1 + p.ch * .14; }
@@ -283,7 +288,7 @@
     k.face(1.9, 1.44, (c, m) => { c.fillStyle = COAT; c.fillRect(-2, -2, 4, 4); area(c, [[0, .16], [.14, .44, .44, .42], [.78, .36, .72, -.1], [.68, -.46, .3, -.7], [-.3, -.7], [-.68, -.46, -.72, -.1], [-.78, .36, -.44, .42], [-.14, .44, 0, .16]], WHITE); blush(c, .5, -.24, "#f0a58a"); eyes(c, m, E); });
     k.wear(r.head, G.skin([[.01, -.66, .01], [.46, -.64, .44], [.76, -.44, .7], [.88, -.1, .8], [.84, .2, .77], [.66, .48, .6], [.36, .62, .34], [.01, .66, .01]], 12), 0, 0, 0, "#e6d8c4");
     const beak = k.at(r.head, 0, CY - .13, .76), low = k.at(r.head, 0, CY - .17, .74); k.part(beak, (b) => b.add(G.cone(.2, .44, 6), FOOT, [0, .02, .18], [Math.PI / 2, 0, 0], [1.1, 1, .62])); k.part(low, (b) => b.add(G.cone(.15, .3, 6), "#c96a10", [0, -.02, .12], [Math.PI / 2, 0, 0], [1.1, 1, .5]));
-    const cap = k.at(r.head, 0, CY + .42, -.02); cap.rotation.order = "YXZ"; k.part(cap, (b) => { b.add(G.skin([[.68, -.06, .62], [.66, .24, .6]], 10), "#23262f", O3, O3, 1, { dark: "#15171e" }); b.add(G.box(1.5, .08, 1.5), "#343844", [0, .28, 0], [0, Math.PI / 4, 0], 1, { dark: "#1b1e27" }); b.add(G.cyl(.07, .07, .06, 6), "yellow", [0, .35, 0], O3, 1, FLAT); b.tri([[0, .335, -.03], [0, .335, .04], [.94, .335, .06], [0, .335, .04], [.94, .335, .06], [.92, .335, .14]], "yellow"); });
+    const cap = k.at(r.head, 0, CY + .42, -.02); k.born.own.push(cap); cap.rotation.order = "YXZ"; k.part(cap, (b) => { b.add(G.skin([[.68, -.06, .62], [.66, .24, .6]], 10), "#23262f", O3, O3, 1, { dark: "#15171e" }); b.add(G.box(1.5, .08, 1.5), "#343844", [0, .28, 0], [0, Math.PI / 4, 0], 1, { dark: "#1b1e27" }); b.add(G.cyl(.07, .07, .06, 6), "yellow", [0, .35, 0], O3, 1, FLAT); b.tri([[0, .335, -.03], [0, .335, .04], [.94, .335, .06], [0, .335, .04], [.94, .335, .06], [.92, .335, .14]], "yellow"); });
     const tassel = k.at(cap, .95, .32, .1); k.part(tassel, (b) => { b.bone([[0, 0, 0], [0, -.3, 0]], .03, .03, "yellow", 4, FLAT); b.add(G.cyl(.05, .1, .26, 6), "yellow", [0, -.4, 0]); b.add(G.cyl(.07, .07, .06, 6), "amber", [0, -.29, 0], O3, 1, FLAT); });
     k.arms((b) => b.add(G.skin([[.08, -.06, .08], [.2, .12, .11], [.21, .5, .1], [.15, .84, .08], [.02, 1.04, .02]], 7), COAT), .5, .84, .06);
     return (p) => { // both feet kick in turn. A cheer throws the cap

@@ -63,7 +63,7 @@
   /* A boat on the sea with somebody in it, or a present. draw(t, night, cheer) */
   DF.boatLive = function (W, H, who, vh = 4.6) {
     const w = DF.portrait().w, g = new T.Group(), hull = new T.Group(); parcel.G = w.G; const b = new w.Build(0); boat(b, 1.15); w.put(hull, b, { pop: .4 }); g.add(hull); let r = null;
-    if (who.char) { r = DF.makeChar(who.char, w, who.rod); r.g.position.set(-.2, .36, -.55); r.g.scale.setScalar(.92); hull.add(r.g); r.legs.forEach((l) => (l.visible = false)); if (r.tail) r.tail.visible = false; } else { const q = new w.Build(0); parcel(q, who.look, 1.25); const m = w.put(hull, q, LIT); m.position.set(0, .5, .1); m.rotation.y = -.25; }
+    if (who.char) { r = DF.makeChar(who.char, w, who.rod, who.hat || ""); r.g.position.set(-.2, .36, -.55); r.g.scale.setScalar(.92); hull.add(r.g); r.legs.forEach((l) => (l.visible = false)); if (r.tail) r.tail.visible = false; } else { const q = new w.Build(0); parcel(q, who.look, 1.25); const m = w.put(hull, q, LIT); m.position.set(0, .5, .1); m.rotation.y = -.25; }
     g.free = () => { if (r) r.free(); g.traverse((m) => m.geometry && m.geometry.dispose()); };
     return live(g, (w, t, night = 0, cheer = 0) => { hull.rotation.z = Math.sin(t * 1.7) * .07; hull.position.y = Math.sin(t * 1.7 + 1) * .07; hull.rotation.y = .12; if (r) { r.g.rotation.y = .52; r.pose({ cheer, hi: 0 }, t); } shoot(w, g, W, H, vh, t, { y: vh / 2 - .55, night }); });
   };

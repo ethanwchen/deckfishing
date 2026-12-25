@@ -24,6 +24,9 @@ Friends are optional and off until you join; `docs/FRIENDS.md` says what is shar
 - `python3 tools/simulate.py 100 90` plays 90 days at 100 cards a day to check pacing.
 - `node tests/ui_walk.mjs <out dir>` clicks through every feature (needs the dev server, and `playwright-core` in `.dev/`).
 - `python tests/anki_e2e.py <work dir>` drives real Anki on a throwaway profile (needs `aqt[qt6]`).
+- `python tests/anki_options.py <work dir>` does the same for settings, saved copies and backups.
+  The two can run at the same time in different work dirs.
+- `python3 tests/test_settings.py` tests the options and backups.
 - `python3 tests/test_friends.py` tests the friends client, and `python3 tests/friends_e2e.py` plays it against the real server on this computer (needs `npm ci` in `backend/`).
 - `python tests/anki_friends.py <work dir>` does the same inside real Anki with pretend friends.
 - `./build.sh` tests and packages.

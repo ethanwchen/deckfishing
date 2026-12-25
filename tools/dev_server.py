@@ -1,9 +1,10 @@
 """Runs the whole game in a normal browser, without Anki. http://127.0.0.1:8777/  (?seed=rich for a late save)"""
-import http.server, json, os, random, sys, time, urllib.parse
+import http.server, json, os, random, sys, time, urllib.parse, zlib
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "addon"))
 import engine as E
 import friends as F
+import settings as O
 from fake_friends import Fake
 
 NOW = [time.time()]
@@ -67,7 +68,21 @@ def pretend(joined):
     global FR, FAKE
     FAKE = Fake(); FR = F.Friends(FriendsHost(), F.call if os.environ.get("FRIENDS") else FAKE.call)
     if joined: FR.act("fr_join", {"name": "You"}); FR.host.go()
-def view(): return {**G.view(time.time()), "dayEnds": int(time.time() // 86400 + 1) * 86400, **FR.view()}
+CONF = {}
+# pretend decks: nested ones, awkward names, and enough of them to scroll
+NAMES = ["Default", "Anatomy", "Anatomy::Head and neck", "Anatomy::Head and neck::Cranial nerves", "Anatomy::Upper limb", "Biochemistry", "Pharmacology", "Pharmacology::<b>Beta</b> blockers & \"friends\"", "Physiology", "Physiology::Heart", "Physiology::Kidney", "Sprachen::Japanisch 日本語", "Zz a deck with a name that goes on and on, because somebody wrote the whole title of the book"]
+NAMES += [f"Step 1::Block {b:02}::{t}" for b in range(1, 41) for t in ("Lectures", "Practice questions", "Lectures::Missed", "Images", "Old exams::2019", "Old exams::2020", "Old exams::2021")]
+ALL = list(NAMES)
+def deck_list():
+    every = sorted({"::".join(n.split("::")[:i + 1]) for n in NAMES for i in range(n.count("::") + 1)}, key=lambda n: n.lower().split("::"))
+    return [[1 if n == "Default" else 1_600_000_000_000 + zlib.crc32(n.encode()), n] for n in every]
+def decks():
+    have = deck_list(); ids = {d[0] for d in have}; chosen = O.read(CONF)["hide_decks"]
+    if not ids.issuperset(chosen): CONF.update(O.change(CONF, {"hide_decks": [i for i in chosen if i in ids]}))
+    return {"list": have, "here": next((i for i, n in have if n == "Physiology::Heart"), None)}
+def view():
+    o = O.read(CONF)
+    return {**G.view(time.time()), "dayEnds": int(time.time() // 86400 + 1) * 86400, **FR.view(), "opts": o, "sound": o["sound"], "version": "dev", "backups": ["2026-12-24", "2026-12-23", "2026-12-20"]}
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
     def translate_path(self, p):
@@ -80,7 +95,12 @@ class H(http.server.SimpleHTTPRequestHandler):
         b = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); a, p = b["a"], b.get("p") or {}
         res = {"ok": True, "res": {}}
         try:
-            if a == "dev_reset": fresh(p.get("seed", "new")); pretend(p.get("joined"))
+            if a in ("set", "sound", "set_defaults"):
+                new = O.defaults(CONF) if a == "set_defaults" else O.change(CONF, {"sound": bool(p.get("on"))} if a == "sound" else p); CONF.clear(); CONF.update(new)
+            elif a == "decks": res["res"] = decks()
+            elif a == "dev_gone": NAMES[:] = [n for n in NAMES if n != p["name"] and not n.startswith(p["name"] + "::")]
+            elif a in ("save_out", "save_in", "save_back", "over", "reload"): pass   # Anki opens its own window here, or draws the page again
+            elif a == "dev_reset": CONF.clear(); NAMES[:] = ALL; fresh(p.get("seed", "new")); pretend(p.get("joined"))
             elif a == "dev_friends":   # {"mode": "on" | "offline" | "lost"}, {"joined": true}, {"cards": 500} for the first friend
                 if "joined" in p: G.s.pop("friends", None); pretend(p["joined"])
                 FAKE.mode = p.get("mode", FAKE.mode); FR.last = FR.next = -1e9
@@ -92,6 +112,10 @@ class H(http.server.SimpleHTTPRequestHandler):
                 f = G._wild(p.get("sp", "goldfish"), time.time(), E.BAITS["glowworm"]); f["x"] = p.get("x"); f["lucky"] = bool(p.get("lucky"))
                 if p.get("gen"): f["gen"] = 1
                 G.s["cooler"].insert(0, f)
+            elif a == "dev_tide":   # {"lv": 3, "more": 4} = level 3 and four cards into it. {"lv": 0, "cards": 12} = not in yet
+                t, lv, at = G.s["today"], p.get("lv", 1), E.TIDE["at"]
+                t["cards"] = p.get("cards", 60) if not lv else 60 + at[lv - 1] + p.get("more", 0); t["tide"] = lv; t["tide0"] = 60 if lv else None
+            elif a == "more": pass   # Anki opens its own window here
             elif a == "dev_boss": G.s["boss"] = {"sp": "leech", "p": 100, "need": E.BOSS_PULL}
             elif a == "dev_set": G.s.update(p)
             elif a == "rename": G.act("name", p, time.time(), 1)

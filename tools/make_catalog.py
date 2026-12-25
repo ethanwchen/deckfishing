@@ -99,7 +99,7 @@ S = {
  ("viper","Viperfish",1,(20,35),"long",["#15324a","#2b6a86","#5fb0bf","#2f7f95","#8affc9"],"lights",["teeth"],"Teeth too long for its own mouth.","Skipped orthodontics."),
  ("gulper","Gulper Eel",1,(60,100),"eel",["#1c1b33","#3b355c","#6a5b8c","#ff5fa2","#0e0d1c"],"none",["bigmouth"],"Mostly mouth. The rest is an afterthought.","Bites off more than it can chew, every time."),
  ("angler","Anglerfish",2,(20,100),"angler",["#3a2230","#6b3f4d","#a06a68","#83505c","#ffe66b"],"none",["lure","teeth"],"It is also fishing.","Professional respect."),
- ("oarfish","Oarfish",3,(400,1100),"eel",["#7f95ad","#c9d8e6","#f3f8fb","#ff4d5e","#54687f"],"squiggle",["ridge"],"Sailors saw it once and invented the sea serpent.","Eleven metres of not wanting to talk."),
+ ("oarfish","Oarfish",3,(400,1100),"eel",["#7f95ad","#c9d8e6","#f3f8fb","#ff4d5e","#54687f"],"squiggle",["ridge"],"Sailors saw it once and invented the sea serpent.","Metres and metres of not wanting to talk."),
  ("final","The Final",4,(700,1300),"angler",["#0d0c1e","#26203f","#4a3b6b","#ff3d5a","#ff3d5a"],"lights",["lure","teeth","crown"],"Worth forty percent of your grade.","You were ready."),
  ("fangtooth","Fangtooth",0,(6,16),"fang",["#2a2030","#5a4552","#9a7a78","#4a3844","#e8dcc8"],"none",["fangs"],"A grapefruit with two holes in its head to park its bite.","Great smile. Cannot stop."),
  ("isopod","Giant Isopod",0,(18,50),"isopod",["#8a7f8f","#c9bcc4","#f0e4e0","#a597a6","#6f6478"],"none",[],"The bug under your flowerpot, at the size of a cat.","Once went five years without lunch. True story."),
@@ -142,12 +142,12 @@ HY = [
 ]
 # Only bite while the tide is high. Rarity 1 needs tide 2, rarity 2 tide 3, rarity 3 tide 4 and the legend tide 5.
 TIDE = [
- ("nightowl","Night Owlfish",1,(20,55),"bass",["#3b3350","#6d5f86","#d9cfe8","#8a78a8","#f3bf3a"],"spots",[],"Awake long after everyone else.","Says who. Exactly who."),
- ("candle","Candlefish",1,(10,30),"slim",["#c98a3a","#f0c870","#fff3cf","#e6a040","#ff8a3d"],"line",[],"Burning at both ends, happily.","Good for one more chapter."),
- ("coffee","Espresso Eel",2,(40,120),"eel",["#3a2015","#6b3f26","#d9b48a","#8a5a38","#f4e3c4"],"squiggle",[],"Small, dark, and up all night.","Do not feed after midnight. It will not matter."),
- ("bookworm","Bookworm Eel",2,(60,160),"eel",["#4b6a3a","#8fae5a","#f0e6bd","#c8302a","#fff6dc"],"bands",[],"Has eaten the whole syllabus. Literally.","Went cover to cover, then ate the cover."),
- ("encore","The Encore",3,(90,200),"disc",["#7a1f4a","#d04a7a","#ffd9c4","#f3bf3a","#fff0b8"],"stars",["fantail"],"Thought the show was over. It was not.","Came back out because you did."),
- ("extracredit","Extra Credit",4,(1200,2200),"whale",["#1f5a4a","#3fa07a","#eafbd8","#f3bf3a","#fff3b0"],"stars",["crown"],"Nobody asked for this one. You did it anyway.","Worth more than the whole test."),
+ ("nightowl","Night Owlfish",1,(20,55),"owl",["#352f56","#665a94","#ece3f4","#4d4578","#ffc93a"],"none",[],"Awake long after everyone else. Both lamps on.","Says who. Exactly who."),
+ ("candle","Candlefish",1,(10,30),"candle",["#dba45a","#f3d79c","#fff4d4","#ff7a33","#ffd050"],"none",[],"Burning at both ends, happily.","Good for one more chapter."),
+ ("coffee","Espresso Eel",2,(40,120),"espresso",["#2f1912","#5a3322","#cf9660","#b8503a","#ffb44e"],"none",[],"Small, dark, and up all night.","Do not feed after midnight. It will not matter."),
+ ("bookworm","Bookworm Eel",2,(60,160),"bookworm",["#4f7a3a","#93b850","#eef0b8","#5c8a44","#c8342e"],"none",[],"Has eaten the whole syllabus. Literally.","Went cover to cover, then ate the cover."),
+ ("encore","The Encore",3,(90,200),"encore",["#8a2050","#dd5a84","#ffe3d0","#b81f3c","#ffcf4a"],"none",[],"Thought the show was over. It was not.","Came back out because you did."),
+ ("extracredit","Extra Credit",4,(1200,2200),"moondragon",["#1b2a63","#2f4c9e","#86e0d0","#ffc23a","#ffeeb0"],"none",[],"Nobody asked for this one. It brought the moon.","Worth more than the whole test."),
 ]
 MULT = {0:1, 1:1.8, 2:4, 3:10, 4:40}
 BASE = [8, 13, 21, 34, 54, 84]
