@@ -1,0 +1,7 @@
+- `home_lagoon`: show the lagoon on Anki's home screen.
+- `home_position`: `top` puts it above your decks, `bottom` below them.
+- `review_scene`: show the fishing scene beside your cards.
+- `review_corner`: `bottom-left`, `bottom-right`, `top-left` or `top-right`, until you drag the scene somewhere else.
+- `review_width`: width of that scene in pixels, 220 to 520.
+- `review_sound`: play sounds while reviewing. Lagoon sounds are switched in the lagoon, under Today.
+- `friends_server`: address of the friends server, starting with `https://`. Empty means the add-on's own server, and `off` hides friends. Nothing is sent before you join.

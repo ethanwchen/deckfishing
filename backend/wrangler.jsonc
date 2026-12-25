@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "deckfishing-friends",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  // Logs would hold addresses and friend codes for no benefit, so none are kept.
+  "observability": { "enabled": false },
+  "d1_databases": [
+    // `npx wrangler d1 create deckfishing-friends` prints the id to put here. Local runs do not need it.
+    { "binding": "DB", "database_name": "deckfishing-friends", "database_id": "REPLACE-WITH-YOUR-D1-DATABASE-ID" }
+  ],
+  // These count inside Cloudflare, so a flood is turned away before it costs a database read.
+  "ratelimits": [
+    { "name": "RL_IP", "namespace_id": "7101", "simple": { "limit": 90, "period": 60 } },
+    { "name": "RL_JOIN", "namespace_id": "7102", "simple": { "limit": 6, "period": 60 } },
+    { "name": "RL_ME", "namespace_id": "7103", "simple": { "limit": 30, "period": 60 } }
+  ],
+  "vars": { "SAVE_EVERY": "120", "JOINS_A_DAY": "1000" },
+  "triggers": { "crons": ["23 9 * * *"] }
+}

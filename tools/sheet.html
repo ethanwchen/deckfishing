@@ -1,0 +1,5 @@
+<!doctype html><meta charset=utf8><body style="margin:0;background:#2a9db0;font:13px sans-serif;color:#fff"><canvas id=c></canvas><script src="/web/fish.js"></script><script>
+fetch('/web/catalog.json').then(r=>r.json()).then(cat=>{const morphs=location.hash==='#morphs';const c=document.getElementById('c'),x=c.getContext('2d');
+let list=cat.fish.map(f=>[f,{}]);if(morphs){list=[];for(const id of ['goldfish','trout','octopus','butterfly','pike','angler'])for(const m of [null,...Object.keys(cat.morphs)])list.push([cat.fish.find(f=>f.id===id),{morph:m,fin:m==='albino'?2:0,hue:0}]);}
+const n=8,W=180,H=150;c.width=n*W;c.height=Math.ceil(list.length/n)*H;x.font='13px sans-serif';x.fillStyle='#fff';
+list.forEach(([f,g],i)=>{const X=(i%n)*W+W/2,Y=(i/n|0)*H+66;const s=DF.sprite(f,g,240);DF.swim(x,s,f,X,Y,104,1,1.2);x.textAlign='center';x.fillText(f.name+(g.morph?' '+g.morph:''),X,Y+76)});document.title='ok'})</script>

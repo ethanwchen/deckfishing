@@ -1,0 +1,9 @@
+{
+  "home_lagoon": true,
+  "home_position": "top",
+  "review_scene": true,
+  "review_corner": "bottom-left",
+  "review_width": 290,
+  "review_sound": false,
+  "friends_server": ""
+}
