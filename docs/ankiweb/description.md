@@ -1,4 +1,4 @@
-**Study your cards. Catch fish. Fill a lagoon.**
+![Deckfishing: study your cards, catch fish, fill a lagoon](IMG/banner.png)
 
 Deckfishing is a cozy idle fishing game that lives inside Anki.
 An otter sits on a dock made of flashcards and fishes while you review.
@@ -32,6 +32,8 @@ There are nine kinds, and any of them can happen to any species, with its own lo
 Very rarely, a card turns out to be a lucky card and brings up something special.
 
 ![The nine mutations](IMG/mutants.png)
+
+![Flipping a mutant](IMG/flip-mutant.gif)
 
 ## Breeding
 

@@ -1,63 +1,59 @@
-# Deckfishing
+<p align="center"><img src="docs/ankiweb/img/banner.png" alt="Deckfishing: study your cards, catch fish, fill a lagoon"></p>
 
-An idle fishing game that lives inside Anki.
-An otter, or one of seven friends you unlock, fishes off a dock made of flashcards while you study.
+<p align="center">A cozy idle fishing game that lives inside Anki.<br>
+<b>121 creatures</b> · <b>9 mutations</b> · <b>6 waters</b> · <b>8 characters</b> · Anki 23.10 and newer</p>
+
+An otter sits on a dock made of flashcards and fishes while you study.
 What it lands comes back as a card you flip, and your home screen becomes a lagoon full of fish.
-
-Inspired by the cozy loop of WEBFISHING; all art, sound, names and code here are original.
+Only studying moves the game, and the grade you press never changes the reward.
 
 ![The lagoon on the home screen](docs/ankiweb/img/home-day.gif)
 
-## Play
+## A look around
 
-1. Open `dist/deckfishing.ankiaddon` with Anki, then restart Anki.
-2. Study. A catch takes about six cards.
-3. Go to the home screen and flip your catches.
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/ankiweb/img/anki-study.gif" alt="Beside your cards"><br><b>Beside your cards</b><br>A small scene fishes in the corner. Drag it anywhere, or hide it with Shift+F.</td>
+<td width="50%" valign="top"><img src="docs/ankiweb/img/flip-legend.gif" alt="Flip your catch"><br><b>Flip your catch</b><br>Every catch waits face down, with a shadow and a clue.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/ankiweb/img/flip-mutant.gif" alt="Mutants"><br><b>Mutants</b><br>About one catch in 25 is a mutant.</td>
+<td width="50%" valign="top"><img src="docs/ankiweb/img/hatch.gif" alt="Breeding"><br><b>Breeding</b><br>Two fish lay an egg, and studying keeps it warm.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/ankiweb/img/tide.gif" alt="High tide"><br><b>High tide</b><br>Cards after the due ones raise the tide, up to level five.</td>
+<td width="50%" valign="top"><img src="docs/ankiweb/img/shop.gif" alt="The market boat"><br><b>The market boat</b><br>Coins only: no real money and no blind boxes.</td>
+</tr>
+</table>
 
-## What it looks like
-
-A small scene fishes beside the cards while you study.
-
-![Fishing beside the cards](docs/ankiweb/img/anki-study.gif)
-
-Catches wait face down and flip like a flashcard.
-
-![Flipping a legendary catch](docs/ankiweb/img/flip-legend.gif)
-
-There are 121 creatures in six waters; these are 24 of them.
+### Some of the 121 creatures
 
 ![Some of the creatures](docs/ankiweb/img/creatures.png)
 
-Nine mutations can land on any species.
+### The nine mutations, on any species
 
 ![The nine mutations](docs/ankiweb/img/mutants.png)
 
-Two fish can lay an egg, and studying keeps it warm.
-
-![Hatching an egg](docs/ankiweb/img/hatch.gif)
-
-Extra cards after the due ones raise the tide through five levels.
-
-![The tide rising](docs/ankiweb/img/tide.gif)
-
-Coins are spent at the market boat.
-
-![The market boat](docs/ankiweb/img/shop.gif)
-
-Eight characters can sit on the dock.
+### Everybody who can fish
 
 ![All eight characters](docs/ankiweb/img/crew.png)
 
-Everything can be changed in the settings.
+### Thirty settings, two clicks away
 
 ![Settings](docs/ankiweb/img/settings.png)
 
-The AnkiWeb listing text is in `docs/ankiweb/description.md`.
+## Play
+
+1. Open `dist/deckfishing.ankiaddon` with Anki, then restart Anki. `./build.sh` makes that file.
+2. Study. A catch takes about six cards.
+3. Go to the home screen and flip your catches.
+
+It is tested on a Mac with Anki 23.10 to 26.11, and not yet on Windows or Linux.
 
 ## Friends
 
 The game needs no account and no network.
-Friends are optional and off until you join; `docs/FRIENDS.md` says what is shared and stored.
+Friends are not switched on in this version; `docs/FRIENDS.md` says how they work and what would be shared.
 
 ## Work on it
 
@@ -74,3 +70,8 @@ Friends are optional and off until you join; `docs/FRIENDS.md` says what is shar
 - `./build.sh` tests and packages.
 
 Read `docs/SPEC.md` before changing the rules.
+
+## Credits
+
+Inspired by the cozy loop of WEBFISHING, and not affiliated with it.
+The art, sound, names and code are original, apart from three.js (MIT) and the Jersey 15 font (OFL).
