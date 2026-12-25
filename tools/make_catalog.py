@@ -140,6 +140,15 @@ HY = [
  ("chandelier","Chandelier",3,(20,80),"angler",["#2b2466","#5a4fc0","#a9a1ff","#7dffd9","#ffe66b"],"lights",["lure"],"","Finally, enough light to read by.",["lantern","angler"],4),
  ("eclipse","Eclipse Koi",3,(50,110),"bass",["#14122e","#241f4d","#ffcf5a","#ffb02e","#ffd98a"],"patches",["fantail","whiskers"],"","Do not look directly at it.",["koi","comet"],5),
 ]
+# Only bite while the tide is high. Rarity 1 needs tide 2, rarity 2 tide 3, rarity 3 tide 4 and the legend tide 5.
+TIDE = [
+ ("nightowl","Night Owlfish",1,(20,55),"bass",["#3b3350","#6d5f86","#d9cfe8","#8a78a8","#f3bf3a"],"spots",[],"Awake long after everyone else.","Says who. Exactly who."),
+ ("candle","Candlefish",1,(10,30),"slim",["#c98a3a","#f0c870","#fff3cf","#e6a040","#ff8a3d"],"line",[],"Burning at both ends, happily.","Good for one more chapter."),
+ ("coffee","Espresso Eel",2,(40,120),"eel",["#3a2015","#6b3f26","#d9b48a","#8a5a38","#f4e3c4"],"squiggle",[],"Small, dark, and up all night.","Do not feed after midnight. It will not matter."),
+ ("bookworm","Bookworm Eel",2,(60,160),"eel",["#4b6a3a","#8fae5a","#f0e6bd","#c8302a","#fff6dc"],"bands",[],"Has eaten the whole syllabus. Literally.","Went cover to cover, then ate the cover."),
+ ("encore","The Encore",3,(90,200),"disc",["#7a1f4a","#d04a7a","#ffd9c4","#f3bf3a","#fff0b8"],"stars",["fantail"],"Thought the show was over. It was not.","Came back out because you did."),
+ ("extracredit","Extra Credit",4,(1200,2200),"whale",["#1f5a4a","#3fa07a","#eafbd8","#f3bf3a","#fff3b0"],"stars",["crown"],"Nobody asked for this one. You did it anyway.","Worth more than the whole test."),
+]
 MULT = {0:1, 1:1.8, 2:4, 3:10, 4:40}
 BASE = [8, 13, 21, 34, 54, 84]
 fish = []
@@ -152,7 +161,8 @@ for li, L in enumerate(LOCS):
     assert len(S[L[0]]) == (19 if L[0] == "sea" else 18) and sum(t[2] == 4 for t in S[L[0]]) == 4
     for t in sorted(S[L[0]], key=lambda t: t[2]): add(t, L[0], li)  # the journal goes from common to legendary
 for h in HY: add(h[:10], "hybrid", h[11], h[10])
-assert len({f["id"] for f in fish}) == len(fish) == 115
+for t in TIDE: add(t, "tide", 3)
+assert len({f["id"] for f in fish}) == len(fish) == 121
 cat = dict(
  fish=fish,
  locs=[dict(id=a,name=b,cost=c,note=d) for a,b,c,d in LOCS],
@@ -205,7 +215,31 @@ cat = dict(
   dict(id="grass",name="Eelgrass",cost=60), dict(id="coral",name="Coral",cost=180),
   dict(id="cards",name="Lost Flashcards",cost=350), dict(id="lamp",name="Desk Lamp",cost=900),
   dict(id="brain",name="Brain Coral",cost=1800), dict(id="castle",name="Sandcastle",cost=3500),
-  dict(id="ship",name="Paper Boat Wreck",cost=9000), dict(id="arch",name="Moon Gate",cost=24000)],
+  dict(id="ship",name="Paper Boat Wreck",cost=9000), dict(id="arch",name="Moon Gate",cost=24000),
+  dict(id="globe",name="Old Globe",cost=1200), dict(id="clock",name="Stopped Clock",cost=5500),
+  dict(id="skull",name="Anatomy Skull",cost=14000), dict(id="organ",name="Pipe Organ Vents",cost=40000),
+  dict(id="lighthouse",name="Toy Lighthouse",cost=70000), dict(id="dino",name="Fossil",cost=120000),
+  dict(id="lantern",name="Paper Lanterns",pearls=12), dict(id="music",name="Music Box",pearls=20),
+  dict(id="telescope",name="Telescope",pearls=30), dict(id="throne",name="Shell Throne",pearls=45),
+  dict(id="observatory",name="Tiny Observatory",pearls=70), dict(id="whale",name="Whale Bones",pearls=100)],
+ # Worn on the dock. `cost` is coins, `pearls` is pearls, `streak` comes from a streak gift and is never sold.
+ hats=[
+  dict(id="beanie",name="Beanie",cost=300), dict(id="headphones",name="Headphones",cost=900), dict(id="flower",name="Flower Crown",cost=2200),
+  dict(id="chef",name="Chef Hat",cost=5000), dict(id="cowboy",name="Cowboy Hat",cost=11000), dict(id="viking",name="Viking Helmet",cost=26000),
+  dict(id="tophat",name="Top Hat",cost=60000), dict(id="frogcap",name="Frog Hat",pearls=10), dict(id="wizard",name="Wizard Hat",pearls=25),
+  dict(id="diver",name="Diving Helmet",pearls=40), dict(id="halo",name="Halo",pearls=60),
+  dict(id="party",name="Party Hat",streak=7), dict(id="pirate",name="Pirate Hat",streak=30), dict(id="laurel",name="Laurel Wreath",streak=100), dict(id="crown",name="Tide Crown",streak=365)],
+ bobbers=[
+  dict(id="duckling",name="Rubber Duck",cost=250), dict(id="cherry",name="Cherry",cost=700), dict(id="mushroom",name="Mushroom",cost=1800),
+  dict(id="donut",name="Donut",cost=4000), dict(id="dice",name="Die",cost=9000), dict(id="eyeball",name="Eyeball",cost=20000),
+  dict(id="teapot",name="Teapot",cost=45000), dict(id="moon",name="Little Moon",pearls=8), dict(id="ghost",name="Ghost",pearls=18), dict(id="ufo",name="UFO",pearls=35),
+  dict(id="flame",name="Flame",streak=14), dict(id="star",name="Falling Star",streak=60)],
+ streak=[dict(n=3,pearls=3),dict(n=7,pearls=5,hat="party"),dict(n=14,pearls=8,bob="flame"),dict(n=21,pearls=10),dict(n=30,pearls=15,hat="pirate"),
+  dict(n=45,pearls=18),dict(n=60,pearls=22,bob="star"),dict(n=80,pearls=25),dict(n=100,pearls=40,hat="laurel"),dict(n=150,pearls=45),
+  dict(n=200,pearls=55),dict(n=300,pearls=70),dict(n=365,pearls=100,hat="crown")],
+ # cards past the start of the tide for levels 1 to 5, and the pearls each level leaves behind
+ tide=dict(at=[0,10,25,45,70],pearls=[1,1,2,3,5]),
+ roll=dict(at=[10,25,50,100],pull=[5,10,15,20]),
 )
 out = os.path.join(os.path.dirname(__file__), "..", "addon", "web", "catalog.json")
 json.dump(cat, open(out, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))

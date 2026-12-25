@@ -153,6 +153,57 @@ class Reel(unittest.TestCase):
         g = game(4); g.s["up"]["hook"] = 6; ev = [e for e in study(g, 2000) if e["k"] == "catch"]; n = sum(e.get("double", False) for e in ev)
         self.assertTrue(.22 < n / (len(ev) - n) < .39, n); self.assertFalse(any(e.get("double") for e in study(game(4), 500)))
 
+class Tide(unittest.TestCase):
+    def test_starts_after_the_usual_and_stops_at_five(self):
+        g = game(); g.s["days"] = [30, 50, 40]; self.assertEqual(g.usual(), 40); ev = study(g, 39); self.assertEqual(g.s["today"]["tide"], 0)
+        ev = [e for e in study(g, 300, start=500) if e["k"] == "tide"]; self.assertEqual([e["lv"] for e in ev], [1, 2, 3, 4, 5]); self.assertEqual(g.s["pearls"], sum(E.TIDE["pearls"]))
+    def test_starts_when_due_cards_are_done(self):
+        g = game(); study(g, 12); g.offer_chest(3); self.assertEqual(g.s["today"]["tide"], 0); g.offer_chest(0); self.assertEqual(g.s["today"]["tide"], 1); g.offer_chest(0); self.assertEqual(g.s["pearls"], 1)
+    def test_undo_does_not_pay_a_level_twice(self):
+        g = game(); study(g, 50); p = g.s["pearls"]
+        for i in range(15): g.undo_reviews({r[0] for r in g.s["recent"][:-1]}); g.credit_review(900 + i, 50, 8000, T0, 1)
+        self.assertEqual(g.s["pearls"], p)
+    def test_tide_fish_only_bite_at_high_tide(self):
+        g = game(); g.s["days"] = [9999] * 3; study(g, 1500); L = lambda: {f["sp"] for f in g.s["cooler"]} & {f["id"] for f in E.TIDE_FISH}
+        self.assertFalse(L()); g.s["today"]["tide"] = 5; study(g, 1500, start=5000); self.assertGreaterEqual(len(L()), 3)
+    def test_usual_follows_the_player(self):
+        g = game()
+        for d in range(1, 6): study(g, 90, start=d * 1000, day=d)
+        g.roll_day(6); self.assertEqual(g.usual(), 90)
+
+class Streaks(unittest.TestCase):
+    def test_rain_check_saves_a_streak(self):
+        g = game()
+        for d in range(1, 8): study(g, 1, start=d * 100, day=d)
+        self.assertEqual((g.s["streak"]["n"], g.s["shields"]), (7, 1)); study(g, 1, start=5000, day=9); self.assertEqual((g.s["streak"]["n"], g.s["shields"]), (8, 0)); study(g, 1, start=6000, day=11); self.assertEqual(g.s["streak"]["n"], 5)
+    def test_gifts_come_once(self):
+        g = game(); g.s["streak"]["n"] = 7; g.act("streak", {"n": 7}, T0, 1); self.assertIn("party", g.s["own"]["hat"]); self.assertEqual(g.s["pearls"], 5)
+        for n in (7, 14, 5):
+            with self.assertRaises(E.GameError): g.act("streak", {"n": n}, T0, 1)
+    def test_roll_grows_without_rushing(self):
+        g = game(); ev = []
+        for i in range(30): ev += g.credit_review(1000 + i * 150_000, i, 8000, T0, 1)
+        self.assertEqual([e["n"] for e in ev if e["k"] == "roll"], [10, 25]); self.assertAlmostEqual(g.s["recent"][-1][3], 13 * 1.10, 2)
+        g.credit_review(1000 + 40 * 150_000, 99, 8000, T0, 1); self.assertEqual(g.s["roll"]["n"], 1)
+
+class Shop(unittest.TestCase):
+    def test_style(self):
+        g = game(coins=300); self.assertTrue(g.act("style", {"kind": "hat", "id": "beanie"}, T0, 1)["new"]); self.assertEqual((g.s["coins"], g.s["wear"]["hat"]), (0, "beanie"))
+        g.act("style", {"kind": "hat", "id": ""}, T0, 1); g.act("style", {"kind": "hat", "id": "beanie"}, T0, 1); self.assertEqual(g.s["coins"], 0)
+        for i in ("wizard", "party", "tophat", "nope"):
+            with self.assertRaises(E.GameError): g.act("style", {"kind": "hat", "id": i}, T0, 1)
+    def test_market_is_fair_and_steady(self):
+        for d in range(1, 80):
+            g = game(d, coins=10**9); g.s["locs"] = E.LOC_ORDER[:1 + d % 6]; g.roll_day(d + 1); M = g.market(); n = g.s["nextId"]; self.assertEqual(M, g.market()); self.assertEqual(n, g.s["nextId"]); self.assertEqual(len(M), 4)
+            for o in M:
+                if o["kind"] == "fish": self.assertGreater(o["cost"], o["fish"]["value"])
+                g.act("market", {"id": o["id"]}, T0, d + 1)
+                with self.assertRaises(E.GameError): g.act("market", {"id": o["id"]}, T0, d + 1)
+            self.assertEqual(len(g.s["cooler"]), 2); json.dumps(g.view(T0))
+    def test_shields_have_a_limit(self):
+        g = game(pearls=50); g.act("shield", {}, T0, 1); g.act("shield", {}, T0, 1); self.assertEqual(g.s["pearls"], 30)
+        with self.assertRaises(E.GameError): g.act("shield", {}, T0, 1)
+
 class Characters(unittest.TestCase):
     def test_paid_and_earned(self):
         g = game(coins=500); self.assertTrue(g.act("char", {"id": "duck"}, T0, 1)["new"]); self.assertEqual((g.s["coins"], g.s["char"]), (100, "duck"))

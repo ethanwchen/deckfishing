@@ -60,6 +60,34 @@ Each one raises the odds of every rarity above Common and the chance of a mutant
 Each one also makes fish bite 5% sooner.
 The reel gives a chance to land two fish at once.
 
+## High tide
+
+The tide comes in when the due cards are done, or when a player passes their usual day (the mean of the last 14 days with study).
+It has five levels, at 0, 10, 25, 45 and 70 cards past that point.
+Each level adds luck, leaves pearls and lets rarer tide fish bite, which live nowhere else.
+After level five there is nothing more to gain that day, on purpose: the game should make extra study tempting and never endless.
+"Keep fishing" opens Anki's own custom study window.
+
+## Streaks
+
+One real answer keeps the day.
+The first bite of the day is better on a streak of 3 and better still at 14, and luck grows for 30 days.
+Gifts wait at set days, and a few hats and bobbers come only from them.
+Every seventh day gives a rain check, two at most, which covers a missed day by itself.
+Without one, a missed day halves the streak and never ends it.
+
+## Rolls
+
+Answering steadily, with less than three minutes between cards, adds up to 20% pull.
+Speed never matters.
+
+## Shop
+
+Coins come from fish and pearls only from the tide, streaks and finished daily goals.
+A stall changes every day: two fish, a bait bundle and one marked-down thing.
+Hats and bobbers are only for looks.
+Nothing costs real money, and nothing is a blind box.
+
 ## Lucky cards
 
 Any card can bring up a super rare fish, about one in 300 and at the latest after 600.

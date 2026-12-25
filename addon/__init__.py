@@ -172,6 +172,8 @@ class Session:
         if a == "rename":
             fid = int(p["id"])
             mw.progress.single_shot(0, lambda: self.rename(fid))   # dialogs must not open inside the page's call
+        elif a == "more":
+            mw.progress.single_shot(0, self.more)
         else:
             try:
                 res["res"] = F.act(a, p) if a.startswith("fr_") else self.game.act(a, p, now, self.day())
@@ -182,6 +184,20 @@ class Session:
         self.save()
         res["state"] = self.view()
         return res
+
+    @safe
+    def more(self) -> None:
+        """Anki's own window for studying past today's limits, for the deck that was used last."""
+        from aqt.customstudy import CustomStudy
+        CustomStudy.fetch_data_and_show(mw, mw.col.decks.get_current_id())
+
+    @safe
+    def finished(self) -> None:
+        """Leaving the cards: when nothing is due any more, the tide comes in."""
+        t = self.game.s["today"] if self.game else None
+        if t and t["cards"] >= 10 and t["chest"] == 0:
+            self.game.offer_chest(self.due_left())
+            self.save()
 
     @safe
     def rename(self, fid: int) -> None:
@@ -301,7 +317,7 @@ class ReviewScene(QObject):
 
     def state(self) -> dict:
         s = S.game.s
-        return {"line": s["line"], "boss": s["boss"], "loc": s["loc"], "char": s["char"], "rod": s["up"]["rod"], "mini": self.mini,
+        return {"line": s["line"], "boss": s["boss"], "loc": s["loc"], "char": s["char"], "wear": s["wear"], "roll": s["roll"]["n"], "tide": (s["today"] or {}).get("tide", 0), "rod": s["up"]["rod"], "mini": self.mini,
                 "count": sum(1 for f in s["cooler"] if not f["seen"]),
                 "sound": bool(config().get("review_sound", False)) and s["sound"]}
 
@@ -332,6 +348,8 @@ def on_state(new: str, old: str) -> None:
     global scene
     if new == "review" and scene is None and config().get("review_scene", True):
         scene = ReviewScene()
+    if old == "review" and new != "review":
+        S.finished()
     if scene:
         scene.place()
         if new == "review" and old != "review":
