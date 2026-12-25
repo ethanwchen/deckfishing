@@ -1,7 +1,7 @@
 -- Everything the server knows. Times are unix seconds, days are UTC days since 1970, weeks look like 2026-W52.
 CREATE TABLE players (
   code TEXT PRIMARY KEY, th TEXT NOT NULL UNIQUE,          -- th: SHA-256 of the token; the token itself is never stored
-  name TEXT NOT NULL, char TEXT NOT NULL DEFAULT 'otter', rod INTEGER NOT NULL DEFAULT 0, streak INTEGER NOT NULL DEFAULT 0,
+  name TEXT NOT NULL, char TEXT NOT NULL DEFAULT 'otter', hat TEXT NOT NULL DEFAULT '', bob TEXT NOT NULL DEFAULT '', rod INTEGER NOT NULL DEFAULT 0, streak INTEGER NOT NULL DEFAULT 0,
   species INTEGER NOT NULL DEFAULT 0, mutants INTEGER NOT NULL DEFAULT 0,
   week TEXT NOT NULL DEFAULT '', cards INTEGER NOT NULL DEFAULT 0, pcards INTEGER NOT NULL DEFAULT 0,   -- this week and the one before
   created INTEGER NOT NULL, seen INTEGER NOT NULL, saved INTEGER NOT NULL DEFAULT 0

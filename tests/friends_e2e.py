@@ -67,9 +67,10 @@ def story():
     a, b = Player("Ada"), Player("Bo"); check(F.good_code(a.code) and a.code != b.code, "two players join")
     check(a.act("add", code=b.code)["res"]["state"] == "out" and a.state()["friends"]["sent"] == [b.code], "a request is on its way"); check(a.act("visit", code=b.code)["err"] == "friend", "no visit before it is accepted")
     m = b.sync(); check(m["news"] == [{"k": "ask", "who": "Ada"}], "it arrives"); check(b.act("accept", code=a.code)["res"]["state"] == "friend", "and is accepted"); a.sync(); check(list(a.pals()) == ["Bo"], "both see each other")
-    k = b.fish("octopus", x="void", name="Inky"); b.g.s["decor"] = ["lamp"]; b.sync(); L = a.act("visit", code=b.code)["res"]["lagoon"]
-    check([f["name"] for f in L["fish"]] == ["", "Inky"] and F.look(L["fish"][1]) == F.look(k) and L["decor"] == ["lamp"], "the lagoon looks as it does at home")
-    f = a.fish("koi", x="slime", size=50.0, hue=7); gid = a.f.act("fr_gift", {"to": b.code, "fish": f["id"], "note": "exam"})["id"]; a.go(); check(f["id"] not in ids(a) and a.state()["friends"]["out"][0]["state"] == "sent", "a fish is sent")
+    k = b.fish("octopus", x="void", name="Inky"); b.g.s["decor"] = list(E.DECOR); b.g.s["wear"] = {"hat": "wizard", "bob": "ufo"}; b.sync(); v = a.act("visit", code=b.code)["res"]; L = v["lagoon"]
+    check([f["name"] for f in L["fish"]] == ["", "Inky"] and F.look(L["fish"][1]) == F.look(k) and L["decor"] == list(E.DECOR), f"the lagoon looks as it does at home, with all {len(E.DECOR)} pieces of decor")
+    a.sync(); check([(p["hat"], p["bob"]) for p in (v, a.pals()["Bo"])] == [("wizard", "ufo")] * 2, "and Bo wears a hat and a bobber")
+    f = a.fish("encore", x="slime", size=150.0, hue=7); gid = a.f.act("fr_gift", {"to": b.code, "fish": f["id"], "note": "exam"})["id"]; a.go(); check(f["id"] not in ids(a) and a.state()["friends"]["out"][0]["state"] == "sent", "a tide fish is sent")
     check(not a.pals()["Bo"]["gift"], "one a day"); m = b.sync(); check(m["news"] == [{"k": "gift", "who": "Ada"}], "it waits for Bo")
     b.f.act("fr_claim", {"id": gid}); b.todo.pop()[0](); b.start(); n = len(ids(b)); check(all(x["hue"] != 7 for x in b.g.s["cooler"]), "Anki crashes between the server's yes and the save")
     m = b.sync(); g = b.g.s["cooler"][-1]; check(len(ids(b)) == n + 1 and m["news"][0]["k"] == "opened" and F.look(g) == F.look(f) and not g["seen"] and g["from"] == "Ada", "the fish is there after the restart, face down")

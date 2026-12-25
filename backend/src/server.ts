@@ -87,7 +87,7 @@ async function view(env: Env, me: string, before: D1PreparedStatement[] = []) {
   const out = await db.batch<any>([
     ...before,
     db.prepare("SELECT code,name,week,cards,pcards FROM players WHERE code=?").bind(me),
-    db.prepare(`SELECT l.other,l.state,l.t,p.name,p.char,p.rod,p.streak,p.species,p.mutants,p.week,p.cards,p.pcards,p.seen FROM links l
+    db.prepare(`SELECT l.other,l.state,l.t,p.name,p.char,p.hat,p.bob,p.rod,p.streak,p.species,p.mutants,p.week,p.cards,p.pcards,p.seen FROM links l
       LEFT JOIN players p ON p.code=l.other AND l.state IN ('friend','in') WHERE l.me=?`).bind(me),
     db.prepare("SELECT id,dst,day,state,sopen FROM gifts WHERE src=?").bind(me),
     db.prepare(`SELECT g.id,g.src,g.note,g.kind,g.body,g.t,p.name FROM gifts g LEFT JOIN players p ON p.code=g.src
@@ -102,9 +102,9 @@ async function view(env: Env, me: string, before: D1PreparedStatement[] = []) {
     done: out,
     data: {
       code: me, name: self.name, week: W,
-      friends: friends.map((l) => ({ code: l.other, name: l.name, char: l.char, rod: l.rod, streak: l.streak, species: l.species, mutants: l.mutants,
+      friends: friends.map((l) => ({ code: l.other, name: l.name, char: l.char, hat: l.hat, bob: l.bob, rod: l.rod, streak: l.streak, species: l.species, mutants: l.mutants,
         cards: cards(l), ago: Math.max(0, today() - l.seen), gift: !gave.has(l.other) })),
-      asks: of("in").filter((l) => l.name !== null).map((l) => ({ code: l.other, name: l.name, char: l.char })),
+      asks: of("in").filter((l) => l.name !== null).map((l) => ({ code: l.other, name: l.name, char: l.char, hat: l.hat, bob: l.bob })),
       sent: of("out").map((l) => l.other), blocked: of("block").map((l) => l.other),
       gifts: gifts.map((g) => ({ id: g.id, from: g.src, name: g.name ?? "", note: g.note, kind: g.kind, item: JSON.parse(g.body), t: g.t })),
       done: sent.filter((g) => g.sopen && (g.state === "claimed" || g.state === "returned")).map((g) => ({ id: g.id, state: g.state })),
@@ -114,14 +114,14 @@ async function view(env: Env, me: string, before: D1PreparedStatement[] = []) {
 }
 
 async function sync(env: Env, me: string, v: unknown): Promise<Response> {
-  const o = C.obj(v, ["name", "char", "rod", "streak", "species", "mutants", "week", "cards", "ack"], ["lagoon"]), db = env.DB, t = now();
+  const o = C.obj(v, ["name", "char", "hat", "bob", "rod", "streak", "species", "mutants", "week", "cards", "ack"], ["lagoon"]), db = env.DB, t = now();
   const every = Number(env.SAVE_EVERY ?? 120), W = weekKey(t), ack = JSON.stringify(C.ids(o.ack));
-  const p = [C.name(o.name), C.id(o.char), C.int(o.rod, 0, 99), C.int(o.streak, 0, 99999), C.int(o.species, 0, 9999), C.int(o.mutants, 0, 999)];
+  const p = [C.name(o.name), C.id(o.char), C.worn(o.hat), C.worn(o.bob), C.int(o.rod, 0, 99), C.int(o.streak, 0, 99999), C.int(o.species, 0, 9999), C.int(o.mutants, 0, 999)];
   const cards = C.int(o.cards, 0, 50000), n = C.week(o.week) === W ? cards : 0;
   // A row is written only when something changed, and never more often than SAVE_EVERY seconds.
-  const st = [db.prepare(`UPDATE players SET name=?1,char=?2,rod=?3,streak=?4,species=?5,mutants=?6,
-      pcards=CASE week WHEN ?7 THEN pcards WHEN ?8 THEN cards ELSE 0 END,cards=?9,week=?7,seen=?10,saved=?11
-      WHERE code=?12 AND saved<=?11-?13 AND (name,char,rod,streak,species,mutants,week,cards,seen) IS NOT (?1,?2,?3,?4,?5,?6,?7,?9,?10)`)
+  const st = [db.prepare(`UPDATE players SET name=?1,char=?2,hat=?3,bob=?4,rod=?5,streak=?6,species=?7,mutants=?8,
+      pcards=CASE week WHEN ?9 THEN pcards WHEN ?10 THEN cards ELSE 0 END,cards=?11,week=?9,seen=?12,saved=?13
+      WHERE code=?14 AND saved<=?13-?15 AND (name,char,hat,bob,rod,streak,species,mutants,week,cards,seen) IS NOT (?1,?2,?3,?4,?5,?6,?7,?8,?9,?11,?12)`)
     .bind(...p, W, weekKey(t - 7 * DAY), n, today(), t, me, every)];
   if (o.lagoon !== undefined) st.push(db.prepare(`INSERT INTO lagoons (code,j,saved) VALUES (?1,?2,?3)
       ON CONFLICT (code) DO UPDATE SET j=?2,saved=?3 WHERE saved<=?3-?4`).bind(me, C.lagoon(o.lagoon), t, every));
@@ -173,7 +173,7 @@ async function friend(env: Env, me: string, v: unknown): Promise<Response> {
 
 async function visit(env: Env, me: string, v: unknown): Promise<Response> {
   const other = C.code(C.obj(v, ["code"]).code);
-  const r = await env.DB.prepare(`SELECT p.code,p.name,p.char,p.rod,p.streak,p.species,p.mutants,g.j FROM links l JOIN players p ON p.code=l.other
+  const r = await env.DB.prepare(`SELECT p.code,p.name,p.char,p.hat,p.bob,p.rod,p.streak,p.species,p.mutants,g.j FROM links l JOIN players p ON p.code=l.other
       LEFT JOIN lagoons g ON g.code=l.other WHERE l.me=? AND l.other=? AND l.state='friend'`).bind(me, other).first<any>();
   if (!r) throw new Refuse(409, "friend");
   const { j, ...p } = r;

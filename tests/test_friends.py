@@ -94,7 +94,7 @@ class Quiet(unittest.TestCase):
     def test_lagoon_is_sent_only_when_it_changed(self):
         h = joined(); self.assertIn("lagoon", h.fake.log[-1][1]); h.t += 400; h.act("sync"); self.assertNotIn("lagoon", h.fake.log[-1][1])
         h.fish(name="<Bob>"); h.t += 400; h.act("sync"); self.assertEqual(h.fake.log[-1][1]["lagoon"]["fish"][-1]["name"], "Bob")
-        self.assertEqual(set(h.fake.log[-1][1]), {"name", "char", "rod", "streak", "species", "mutants", "week", "cards", "ack", "lagoon"})
+        self.assertEqual(set(h.fake.log[-1][1]), {"name", "char", "hat", "bob", "rod", "streak", "species", "mutants", "week", "cards", "ack", "lagoon"})
         self.assertEqual(set(h.fake.log[-1][1]["lagoon"]["fish"][0]), {"sp", "q", "size", "hue", "m", "f", "x", "name"})
     def test_answers_for_a_closed_profile_are_dropped(self):
         h = joined(); a = h.fish(); h.f.act("fr_gift", {"to": Fake.JUNE, "fish": a["id"]}); late = h.todo.pop(); other = E.Game(E.new_state(time.time(), 0)); h.g = other; h.f.reset(); n = len(h.pushed)
@@ -168,6 +168,21 @@ class Leaving(unittest.TestCase):
     def test_no_other_action_while_leaving(self):
         h = joined(); a = h.fish(); h.f.act("fr_leave", {})
         with self.assertRaises(E.GameError): h.f.act("fr_gift", {"to": Fake.JUNE, "fish": a["id"]})
+
+class Wearing(unittest.TestCase):
+    def test_hats_and_bobbers(self):
+        h = joined(); pal = lambda c: next(f for f in h.state()["friends"]["list"] if f["code"] == c); self.assertEqual((pal(Fake.CUTTLE)["hat"], pal(Fake.CUTTLE)["bob"], pal(Fake.NEW)["hat"]), ("flower", "ufo", "")); self.assertEqual(h.state()["friends"]["asks"][0]["hat"], "beanie")
+        n = len(h.fake.log); h.g.s["wear"] = {"hat": "wizard", "bob": ""}; h.t += 400; h.f.touch(); h.go(); self.assertEqual((h.fake.log[n][1]["hat"], h.fake.log[n][1]["bob"]), ("wizard", ""))   # a new hat is news
+        for junk in ("hat-from-2031", "ufo", None, 5, [], {}, "<b>"):
+            h.fake.people[Fake.CUTTLE]["hat"] = junk; h.t += 400; h.act("sync"); self.assertEqual(pal(Fake.CUTTLE)["hat"], "", junk); self.assertEqual(h.act("visit", code=Fake.CUTTLE)["res"]["hat"], "")
+        self.assertEqual(h.act("visit", code=Fake.OLD)["res"]["bob"], "moon")
+    def test_every_decor_and_every_tide_fish_travels(self):
+        h = joined(); tide = [f["id"] for f in E.CAT["fish"] if f["loc"] == "tide"]; self.assertTrue(tide); h.g.s["decor"] = list(E.DECOR); L = None
+        for sp in tide: h.fish(sp)
+        h.t += 400; h.act("sync"); L = h.fake.log[-1][1]["lagoon"]; self.assertEqual(L["decor"], list(E.DECOR)); seen = F.check_lagoon(L); self.assertEqual((seen["decor"], seen["unknown"]), (list(E.DECOR), 0)); self.assertLessEqual(set(tide), {f["sp"] for f in seen["fish"]})
+        for sp in tide:
+            f = h.fish(sp); h.fake.people[Fake.JUNE]["gift"] = True; h.t += 400; h.act("sync"); self.assertTrue(h.act("gift", to=Fake.JUNE, fish=f["id"])["ok"]); self.assertEqual(E.check_fish(h.fake.log[-1][1]["item"])["sp"], sp)
+        h.g.s["decor"] = [f"d{i}" for i in range(60)]; h.t += 400; h.act("sync"); self.assertEqual(len(h.fake.log[-1][1]["lagoon"]["decor"]), F.MAX_DECOR)
 
 class Haul(unittest.TestCase):
     def test_opens_once_a_week_and_needs_your_own_cards(self):

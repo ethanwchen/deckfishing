@@ -13,16 +13,16 @@ class Fake:
     ME, CUTTLE, JUNE, OLD, NEW, ASKER = (code(c) for c in ("MYCDE22", "CUTTAF2", "JUNE234", "PAPAFSH", "NEWBEE2", "HEYHEY2"))
     def __init__(self, seed=5):
         r = self.rng = random.Random(seed); self.mode = "on"; self.token = None; self.log = []
-        def pal(name, char, rod, streak, species, mutants, cards, ago): return dict(name=name, char=char, rod=rod, streak=streak, species=species, mutants=mutants, cards=cards, ago=ago, gift=True)
+        def pal(name, char, rod, streak, species, mutants, cards, ago, hat="", bob=""): return dict(name=name, char=char, hat=hat, bob=bob, rod=rod, streak=streak, species=species, mutants=mutants, cards=cards, ago=ago, gift=True)
         self.people = {
-            self.CUTTLE: pal("Cuttlefish Dana", "axolotl", 5, 41, 38, 6, 312, 0), self.JUNE: pal("June", "frog", 2, 6, 17, 1, 204, 1),
-            self.OLD: pal("Old Salt", "penguin", 8, 0, 54, 9, 0, 23), self.NEW: pal("Pip", "otter", 0, 1, 2, 0, 12, 0), self.ASKER: pal("Mo", "raccoon", 1, 3, 9, 0, 55, 0)}
+            self.CUTTLE: pal("Cuttlefish Dana", "axolotl", 5, 41, 38, 6, 312, 0, "flower", "ufo"), self.JUNE: pal("June", "frog", 2, 6, 17, 1, 204, 1, bob="cherry"),
+            self.OLD: pal("Old Salt", "penguin", 8, 0, 54, 9, 0, 23, "pirate", "moon"), self.NEW: pal("Pip", "otter", 0, 1, 2, 0, 12, 0), self.ASKER: pal("Mo", "raccoon", 1, 3, 9, 0, 55, 0, "beanie")}
         big = ["koi", "octopus", "angler", "hammerhead", "starwhale", "aurora", "jester", "moray", "swordfish", "dumbo", "eclipse", "chandelier", "seahorse", "comet", "puffer", "lionfish", "gulper", "moonfish"]
         some = lambda sps, xs: [fish(r, sp, x=x) for sp, x in zip(sps, xs + [None] * 30)]
         self.lagoons = {
             self.CUTTLE: {"fish": some(big, ["magma", None, "void", None, "storm", None, "glitch"]), "decor": ["grass", "coral", "castle", "ship"], "water": "reef"},
             self.JUNE: {"fish": some(["goldfish", "trout", "perch", "salmon", "catfish"], [None, "slime"]), "decor": ["grass", "lamp"], "water": "river"},
-            self.OLD: {"fish": some(big + ["recall", "final", "backlog", "overdue", "leech", "oarfish", "banner", "marigill"], ["crystal", "zombie", "twohead"]), "decor": [d["id"] for d in E.CAT["decor"]], "water": "sky"},
+            self.OLD: {"fish": some(big + ["extracredit", "encore", "recall", "final", "backlog", "overdue", "leech", "oarfish", "banner"], ["crystal", "zombie", "twohead"]), "decor": [d["id"] for d in E.CAT["decor"]], "water": "sky"},
             self.NEW: None}
         self.lagoons[self.CUTTLE]["fish"][0]["name"] = "Biscuit"
         self.friends, self.asks, self.sent, self.blocked = [self.CUTTLE, self.JUNE, self.OLD, self.NEW], [self.ASKER], [], []
@@ -36,7 +36,7 @@ class Fake:
         W, now = E.week_key(time.time()), time.time()
         total = lambda k: sum(self.people[c]["cards"] for c in self.friends) + self.mine["cards"]
         return copy.deepcopy({"code": self.ME, "name": self.mine["name"], "week": W, "friends": [dict(self.people[c], code=c) for c in self.friends],
-            "asks": [{"code": c, "name": self.people[c]["name"], "char": self.people[c]["char"]} for c in self.asks], "sent": self.sent, "blocked": self.blocked,
+            "asks": [{"code": c, "name": self.people[c]["name"], "char": self.people[c]["char"], "hat": self.people[c]["hat"], "bob": self.people[c]["bob"]} for c in self.asks], "sent": self.sent, "blocked": self.blocked,
             "gifts": self.gifts, "done": [{"id": i, "state": s} for i, s in self.states.items() if s in ("claimed", "returned")],
             "haul": {"goal": 600, "crew": len(self.friends) + 1, "weeks": [{"week": W, "sum": total(0), "mine": self.mine["cards"]}, {"week": E.week_key(now - 7 * 86400), "sum": 410, "mine": 80}]}})
 

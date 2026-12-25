@@ -11,7 +11,7 @@ The server is in `backend/`, the client in `addon/friends.py`, and the rules for
 
 Show this, or something shorter that says the same, before the player joins:
 
-> Friends can see the name you pick, your fisher, rod, streak, how many species and mutants you have met, how many cards you studied this week, roughly when you last played, and your lagoon.
+> Friends can see the name you pick, your fisher with hat and bobber, rod, streak, how many species and mutants you have met, how many cards you studied this week, roughly when you last played, and your lagoon.
 > Nobody sees your cards, decks, answers, coins, or anything from your Anki or AnkiWeb account.
 > Only people you accept can see you, and leaving deletes everything about you from the server.
 
@@ -19,7 +19,7 @@ Show this, or something shorter that says the same, before the player joins:
 
 | What | For how long |
 |---|---|
-| Friend code, a hash of the secret token, name, fisher, rod, streak, species and mutants met | Until you leave, or after 180 days away |
+| Friend code, a hash of the secret token, name, fisher, hat, bobber, rod, streak, species and mutants met | Until you leave, or after 180 days away |
 | Cards studied this week and last week, and the day you last played (not the time) | The same |
 | The lagoon: each fish's look and name, the decor and the water | The same |
 | Who your friends are and whom you blocked | Until either of you leaves |
@@ -47,9 +47,10 @@ Show the way in only then.
   code: "K7Q2M9ZX", name: "Pip",
   offline: false,          // the last refresh failed; everything below is from the one before
   synced: 1798174520,      // when the lists were last fetched, in unix seconds
-  list: [{ code, name, char, rod, streak, species, mutants, cards, ago, gift }],
+  list: [{ code, name, char, hat, bob, rod, streak, species, mutants, cards, ago, gift }],
+                           // hat, bob: ids from the catalog, "" for none or one from a newer version
                            // cards this week; ago: days since they last played; gift: you can send one today
-  asks: [{ code, name, char }],      // they want to be friends
+  asks: [{ code, name, char, hat, bob }],      // they want to be friends
   sent: ["CODE"],                    // you asked; nothing is known about them yet, not even whether the code exists
   blocked: [{ code, name }],         // name may be ""
   gifts: [{ id, from, who, note, kind, ok, opening }],
@@ -105,7 +106,7 @@ DF.friends = ({ a, ok, res, err, msg, news, quiet, state }) => { apply(state); /
 | `fr_add` | `{ code }`, any case, spaces and dashes are fine | `{ state }`: `"out"` asked, `"friend"` they had asked you |
 | `fr_accept`, `fr_decline`, `fr_cancel` | `{ code }` | `{ state }` |
 | `fr_remove`, `fr_block`, `fr_unblock` | `{ code }` | `{ state }` |
-| `fr_visit` | `{ code }` | `{ code, name, char, rod, streak, species, mutants, lagoon }` |
+| `fr_visit` | `{ code }` | `{ code, name, char, hat, bob, rod, streak, species, mutants, lagoon }` |
 | `fr_gift` | `{ to, note, fish: id }` or `{ to, note, bait: "cricket" }` | `{ id, who }`; the fish is gone from the state in the direct answer already |
 | `fr_recall` | `{ id }` of a gift in `out` | `{ state }`: `"returned"`, or `"claimed"` when it was too late |
 | `fr_claim` | `{ id }` of a gift in `gifts` | `{ who, note, kind, fish: id }` or `{ who, note, kind, bait, n }`; `{}` after a second click |
@@ -114,6 +115,8 @@ DF.friends = ({ a, ok, res, err, msg, news, quiet, state }) => { apply(state); /
 
 - `lagoon` is `null` until that friend has saved one, else `{ fish, decor, water, unknown }`.
   Each fish has `id, sp, q, size, hue, m, f, x, gen, name, seen, morph`, like one in the tank but without a value.
+  `decor` lists the ids they own and show, all of them known to this version.
+  Tide fish can be in there, and can be given like any other.
   `unknown` counts fish from a newer version that were left out.
 - After `fr_claim` the fish lies face down in the cooler: go straight to flipping it.
 - Ask before `fr_remove`, `fr_block` and `fr_leave`.

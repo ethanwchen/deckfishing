@@ -7,7 +7,7 @@ const bad = (): never => { throw new Refuse(400, "bad"); };
 
 export const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";   // 31 signs, none easily mistaken for another
 const ID = /^[a-z][a-z0-9_-]{0,23}$/, HEX32 = /^[0-9a-f]{32}$/, WEEK = /^\d{4}-W\d\d$/;
-export const MAX_FISH = 26, MAX_NAME = 18, MAX_BAIT = 5;
+export const MAX_FISH = 26, MAX_NAME = 18, MAX_BAIT = 5, MAX_DECOR = 40;
 
 type Obj = Record<string, unknown>;
 export function obj(v: unknown, keys: string[], optional: string[] = []): Obj {
@@ -17,6 +17,8 @@ export function obj(v: unknown, keys: string[], optional: string[] = []): Obj {
   return v as Obj;
 }
 export const id = (v: unknown): string => (typeof v === "string" && ID.test(v) ? v : bad());
+/** Something worn: an id, or "" for nothing. */
+export const worn = (v: unknown): string => (v === "" ? "" : id(v));
 const idOrNull = (v: unknown): string | null => (v === null ? null : id(v));
 export const hex = (v: unknown): string => (typeof v === "string" && HEX32.test(v) ? v : bad());
 export const week = (v: unknown): string => (typeof v === "string" && WEEK.test(v) ? v : bad());
@@ -57,7 +59,7 @@ export function lagoon(v: unknown): string {
   const o = obj(v, ["fish", "decor", "water"]);
   return JSON.stringify({
     fish: list(o.fish, MAX_FISH, (f) => { const g = obj(f, [...LOOK, "name"]); return { ...look(g), name: text(g.name) }; }),
-    decor: list(o.decor, 40, id), water: id(o.water),
+    decor: list(o.decor, MAX_DECOR, id), water: id(o.water),
   });
 }
 

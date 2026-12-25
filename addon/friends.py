@@ -25,6 +25,7 @@ GameError = engine.GameError
 
 TIMEOUT = 8
 MAX_ANSWER = 400_000
+MAX_DECOR = 40                # as many as the server takes
 SOON, IDLE = 300, 1800        # seconds between automatic refreshes: with news to send, and without
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
 HEX = re.compile(r"[0-9a-f]{32}")
@@ -143,8 +144,13 @@ def is_id(v, pattern=ID) -> bool:
     return isinstance(v, str) and bool(pattern.fullmatch(v))
 
 
+def worn(r: dict) -> dict:
+    """Hat and bobber; one from a newer version is simply not there."""
+    return {k: r[k] if is_id(r.get(k)) and r[k] in engine.STYLE[k] else "" for k in ("hat", "bob")}
+
+
 def person(r: dict) -> dict:
-    return {"name": clean_name(r.get("name")) or "Someone", "char": r["char"] if is_id(r.get("char")) and r["char"] in engine.CHARS else "otter",
+    return {"name": clean_name(r.get("name")) or "Someone", "char": r["char"] if is_id(r.get("char")) and r["char"] in engine.CHARS else "otter", **worn(r),
             "rod": num(r.get("rod"), len(engine.UP["rod"]["costs"])), "streak": num(r.get("streak"), 99999),
             "species": num(r.get("species"), len(engine.FISH)), "mutants": num(r.get("mutants"), len(engine.MUTANTS))}
 
@@ -366,12 +372,12 @@ class Friends:
     def _lagoon(self) -> tuple[dict, str]:
         s = self.host.game().s
         d = {"fish": [dict(look(f), name=clean_name(f.get("name"))) for f in s["tank"]],
-             "decor": [d for d in s["decor"] if d not in s["hidden"]], "water": s["loc"]}
+             "decor": [d for d in s["decor"] if d not in s["hidden"]][:MAX_DECOR], "water": s["loc"]}
         return d, hashlib.sha256(json.dumps(d, sort_keys=True).encode()).hexdigest()[:16]
 
     def _sig(self):
         g = self.host.game()
-        return g.week_cards(self._now()), self._lagoon()[1], self.rec.get("name")
+        return g.week_cards(self._now()), self._lagoon()[1], self.rec.get("name"), g.s["char"], g.s["up"]["rod"], worn(g.s["wear"])
 
     def _sync(self):
         g, rec, now = self.host.game(), self.rec, self._now()
@@ -382,7 +388,7 @@ class Friends:
                 self._sure()
             except Exception:
                 ack = []
-        body = {"name": rec["name"], "char": s["char"], "rod": s["up"]["rod"], "streak": s["streak"]["n"], "species": len(s["dex"]),
+        body = {"name": rec["name"], "char": s["char"], **worn(s["wear"]), "rod": s["up"]["rod"], "streak": s["streak"]["n"], "species": len(s["dex"]),
                 "mutants": len({x for d in s["dex"].values() for x in d.get("x", [])}), "week": engine.week_key(now),
                 "cards": min(50000, g.week_cards(now)), "ack": ack}
         if mark != rec["lag"]:
@@ -417,7 +423,7 @@ class Friends:
         rec, old = self.rec, self.rec["seen"]
         friends = [dict(person(f), code=f["code"], cards=num(f.get("cards"), 50000), ago=num(f.get("ago"), 9999), gift=f.get("gift") is True)
                    for f in rows(r.get("friends"), 50) if good_code(f.get("code"))]
-        asks = [{"code": a["code"], "name": person(a)["name"], "char": person(a)["char"]} for a in rows(r.get("asks"), 50) if good_code(a.get("code"))]
+        asks = [{"code": a["code"], "name": person(a)["name"], "char": person(a)["char"], **worn(a)} for a in rows(r.get("asks"), 50) if good_code(a.get("code"))]
         gifts = []
         for g in rows(r.get("gifts"), 40):
             if not is_id(g.get("id"), HEX) or g["id"] in rec["got"]:

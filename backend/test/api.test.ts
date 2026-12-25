@@ -23,7 +23,7 @@ const call = (path: string, body: unknown, token?: string) => raw("/v1/" + path,
 async function ok(path: string, body: unknown, p: P) { const r = await call(path, body, p.token); expect(r, JSON.stringify(r.body)).toMatchObject({ status: 200 }); return r.body; }
 async function no(error: string, path: string, body: unknown, p: P) { const r = await call(path, body, p.token); expect(r.body).toEqual({ error }); return r; }
 async function join(name: string): Promise<P> { const token = rnd(32), r = await call("join", { name }, token); expect(r.status).toBe(201); return { token, code: r.body.code }; }
-const prof = (o = {}) => ({ name: "Pip", char: "duck", rod: 2, streak: 3, species: 9, mutants: 1, week: weekKey(T()), cards: 10, ack: [], ...o });
+const prof = (o = {}) => ({ name: "Pip", char: "duck", hat: "beanie", bob: "", rod: 2, streak: 3, species: 9, mutants: 1, week: weekKey(T()), cards: 10, ack: [], ...o });
 const sync = (p: P, o = {}) => ok("sync", prof(o), p);
 const fr = (p: P, op: string, o: P | string) => ok("friend", { do: op, code: typeof o === "string" ? o : o.code }, p);
 async function pair() { const a = await join("Ada"), b = await join("Bo"); await fr(a, "request", b); await fr(b, "accept", a); return [a, b]; }
@@ -62,7 +62,7 @@ describe("joining", () => {
 describe("checking what arrives", () => {
   it("refuses unknown fields, wrong types and absurd numbers", async () => {
     const a = await join("Ada");
-    for (const o of [{ deck: "Bio" }, { rod: "3" }, { rod: 1.5 }, { rod: -1 }, { cards: 1e9 }, { char: "<img>" }, { char: "A" }, { ack: ["x"] }, { ack: Array(51).fill(rnd(16)) }, { week: "now" },
+    for (const o of [{ deck: "Bio" }, { rod: "3" }, { rod: 1.5 }, { rod: -1 }, { cards: 1e9 }, { char: "<img>" }, { char: "A" }, { hat: "<b>" }, { hat: null }, { hat: undefined }, { bob: 3 }, { ack: ["x"] }, { ack: Array(51).fill(rnd(16)) }, { week: "now" },
       { lagoon: { ...LAGOON, fish: Array(27).fill(LAGOON.fish[0]) } }, { lagoon: { ...LAGOON, email: "x" } }, { lagoon: { ...LAGOON, fish: [{ ...LAGOON.fish[0], size: -1 }] } },
       { lagoon: { ...LAGOON, fish: [{ ...LAGOON.fish[0], m: ["gold"] }] } }, { lagoon: { ...LAGOON, fish: [{ ...LAGOON.fish[0], q: 9 }] } }, { lagoon: null }]) await no("bad", "sync", prof(o), a);
     await ok("sync", prof({ lagoon: { ...LAGOON, fish: [{ ...LAGOON.fish[0], sp: "a-species-from-2031" }] } }), a);
@@ -76,7 +76,7 @@ describe("checking what arrives", () => {
   });
   it("takes the fullest lagoon there can be", async () => {
     const a = await join("Ada"), f = { sp: "a".repeat(24), q: 5, size: 9999.9, hue: -180, m: ["b".repeat(24), "c".repeat(24)], f: [1, 1], x: "d".repeat(24), name: "\u{1F41F}".repeat(18) };
-    expect((await ok("sync", prof({ lagoon: { fish: Array(26).fill(f), decor: Array(20).fill("e".repeat(24)), water: "sky" }, ack: Array.from({ length: 20 }, () => rnd(16)) }), a)).kept).toBe(true);
+    expect((await ok("sync", prof({ lagoon: { fish: Array(26).fill(f), decor: Array(40).fill("e".repeat(24)), water: "sky" }, ack: Array.from({ length: 20 }, () => rnd(16)) }), a)).kept).toBe(true);
   });
   it("slows down a flood from one player", async () => {
     const a = await join("Ada"), r = await Promise.all(Array.from({ length: 40 }, () => call("visit", { code: a.code }, a.token)));
@@ -94,7 +94,7 @@ describe("friends", () => {
   it("asks, shows who asks, and accepts", async () => {
     const a = await join("Ada"), b = await join("Bo");
     const r = await fr(a, "request", b); expect(r).toMatchObject({ state: "out", sent: [b.code], friends: [] });
-    expect((await sync(b)).asks).toEqual([{ code: a.code, name: "Ada", char: "otter" }]);
+    expect((await sync(b)).asks).toEqual([{ code: a.code, name: "Ada", char: "otter", hat: "", bob: "" }]);
     expect((await fr(b, "accept", a)).friends[0]).toMatchObject({ code: a.code, name: "Ada", gift: true, ago: 0 });
     expect((await sync(a)).friends[0].code).toBe(b.code);
   });
@@ -144,7 +144,9 @@ describe("friends", () => {
   });
   it("shows a friend's lagoon", async () => {
     const [a, b] = await pair(); expect((await ok("visit", { code: b.code }, a)).lagoon).toBe(null);
-    await sync(b, { lagoon: LAGOON }); expect(await ok("visit", { code: b.code }, a)).toEqual({ code: b.code, name: "Pip", char: "duck", rod: 2, streak: 3, species: 9, mutants: 1, lagoon: LAGOON });
+    await sync(b, { lagoon: LAGOON }); expect(await ok("visit", { code: b.code }, a)).toEqual({ code: b.code, name: "Pip", char: "duck", hat: "beanie", bob: "", rod: 2, streak: 3, species: 9, mutants: 1, lagoon: LAGOON });
+    expect((await sync(a)).friends[0]).toMatchObject({ hat: "beanie", bob: "" });
+    await db.prepare("UPDATE players SET saved=0").run(); await sync(b, { hat: "", bob: "a-bobber-from-2031" }); expect((await sync(a)).friends[0]).toMatchObject({ hat: "", bob: "a-bobber-from-2031" });
   });
 });
 
