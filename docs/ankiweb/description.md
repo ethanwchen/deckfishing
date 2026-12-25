@@ -1,10 +1,10 @@
-![Deckfishing: study your cards, catch fish, fill a lagoon](IMG/banner.png)
+![Deckfishing: study your cards, catch fish, fill a lagoon](https://cdn.jsdelivr.net/gh/ethanwchen/deckfishing@757d915f23827e0c70d9efd871ab8b698d545ab2/docs/ankiweb/img/banner.png)
 
 Deckfishing is a cozy idle fishing game that lives inside Anki.
 An otter sits on a dock made of flashcards and fishes while you review.
 Every card you answer reels the line in a little, and what it lands swims in a lagoon on your home screen.
 
-![The lagoon](IMG/home-day.gif)
+![The lagoon](https://cdn.jsdelivr.net/gh/ethanwchen/deckfishing@757d915f23827e0c70d9efd871ab8b698d545ab2/docs/ankiweb/img/home-day.gif)
 
 ## How it works
 
@@ -13,7 +13,7 @@ Every card you answer reels the line in a little, and what it lands swims in a l
 3. **Sell it or keep it.** Fish you keep swim in your lagoon and earn coins, and studying is what feeds them.
 4. **Spend the coins** on better rods, bait, new waters, hats and decorations.
 
-![Fishing beside the cards](IMG/anki-study.gif)
+![Fishing beside the cards](https://cdn.jsdelivr.net/gh/ethanwchen/deckfishing@757d915f23827e0c70d9efd871ab8b698d545ab2/docs/ankiweb/img/anki-study.gif)
 
 ## 121 creatures to find
 
@@ -21,9 +21,9 @@ Fish, sharks, turtles, crabs, seahorses, jellyfish, dolphins, orcas and stranger
 They live across six waters, from Duckweed Pond to the Midnight Trench and Sky Lake.
 Every water hides four legendaries, and some creatures only bite at high tide.
 
-![Some of the creatures](IMG/creatures.png)
+![Some of the creatures](https://cdn.jsdelivr.net/gh/ethanwchen/deckfishing@757d915f23827e0c70d9efd871ab8b698d545ab2/docs/ankiweb/img/creatures.png)
 
-![Flipping a legendary catch](IMG/flip-legend.gif)
+![Flipping a legendary catch](https://cdn.jsdelivr.net/gh/ethanwchen/deckfishing@757d915f23827e0c70d9efd871ab8b698d545ab2/docs/ankiweb/img/flip-legend.gif)
 
 ## Mutants
 
@@ -31,16 +31,16 @@ About one catch in 25 is a mutant.
 There are nine kinds, and any of them can happen to any species, with its own look and its own way of moving.
 Very rarely, a card turns out to be a lucky card and brings up something special.
 
-![The nine mutations](IMG/mutants.png)
+![The nine mutations](https://cdn.jsdelivr.net/gh/ethanwchen/deckfishing@757d915f23827e0c70d9efd871ab8b698d545ab2/docs/ankiweb/img/mutants.png)
 
-![Flipping a mutant](IMG/flip-mutant.gif)
+![Flipping a mutant](https://cdn.jsdelivr.net/gh/ethanwchen/deckfishing@757d915f23827e0c70d9efd871ab8b698d545ab2/docs/ankiweb/img/flip-mutant.gif)
 
 ## Breeding
 
 Put two fish in the nest and study to keep the egg warm.
 Color, fins and size pass from parents to young, and some pairs make hybrids you cannot catch anywhere.
 
-![Hatching an egg](IMG/hatch.gif)
+![Hatching an egg](https://cdn.jsdelivr.net/gh/ethanwchen/deckfishing@757d915f23827e0c70d9efd871ab8b698d545ab2/docs/ankiweb/img/hatch.gif)
 
 ## High tide: a reason to do a few more
 
@@ -48,7 +48,7 @@ When your due cards are done, the tide comes in.
 Extra cards raise it through five levels, and each one changes the world and brings rarer fish.
 The levels are scaled to how much you usually study, and after level five it stops and wishes you a good evening.
 
-![The tide rising](IMG/tide.gif)
+![The tide rising](https://cdn.jsdelivr.net/gh/ethanwchen/deckfishing@757d915f23827e0c70d9efd871ab8b698d545ab2/docs/ankiweb/img/tide.gif)
 
 ## The market boat
 
@@ -56,13 +56,13 @@ Bill the pelican sells nine rods, 15 hats, 12 floats, 20 decorations and new goo
 A few hats and floats cannot be bought and only come from streaks.
 There is no real money in the game and there are no blind boxes.
 
-![The market boat](IMG/shop.gif)
+![The market boat](https://cdn.jsdelivr.net/gh/ethanwchen/deckfishing@757d915f23827e0c70d9efd871ab8b698d545ab2/docs/ankiweb/img/shop.gif)
 
 ## Pick who fishes
 
 Unlock the duck, frog, cat, capybara, raccoon, axolotl and penguin.
 
-![All eight characters](IMG/crew.png)
+![All eight characters](https://cdn.jsdelivr.net/gh/ethanwchen/deckfishing@757d915f23827e0c70d9efd871ab8b698d545ab2/docs/ankiweb/img/crew.png)
 
 ## Made to help you study, not distract you
 
@@ -83,7 +83,7 @@ Unlock the duck, frog, cat, capybara, raccoon, axolotl and penguin.
 
 Press the gear above the lagoon to change any of this.
 
-![Settings](IMG/settings.png)
+![Settings](https://cdn.jsdelivr.net/gh/ethanwchen/deckfishing@757d915f23827e0c70d9efd871ab8b698d545ab2/docs/ankiweb/img/settings.png)
 
 ## Getting started
 
